@@ -115,51 +115,6 @@
     "vue-tsc": "~3.3.14"
   },
   "engines": {
-    "node": "^22.13.0 || >=24.0.0",
-    "pnpm": "10.x"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp",
-      "unrs-resolver",
-      "vue-demi"
-    ],
-    "overrides": {
-      "brace-expansion@>=1 <1.1.20": "^1.1.20",
-      "brace-expansion@>=2 <2.1.6": "^2.1.6",
-      "browserslist@<4.28.7": "^4.28.7",
-      "defu@<6.1.5": "^6.1.5",
-      "fast-uri@>=3 <3.1.9": "3.1.9",
-      "markdown-it@>=14 <14.3.3": "14.3.3",
-      "flatted@>=3 <3.4.2": "^3.4.2",
-      "glob@>=10.2 <10.5": "^10.5.0",
-      "handlebars@<4.7.10": "^4.7.10",
-      "js-yaml@>=3 <3.15.2": "^3.15.2",
-      "js-yaml@>=4 <4.3.2": "^4.3.2",
-      "minimatch@>=3 <3.1.4": "^3.1.4",
-      "minimatch@>=7 <7.4.8": "^7.4.8",
-      "minimatch@>=9 <9.0.7": "^9.0.7",
-      "minimatch@>=10 <10.2.3": "^10.2.3",
-      "nanoid@>=3 <3.3.18": "^3.3.18",
-      "picomatch@>=2 <2.3.2": "^2.3.2",
-      "picomatch@>=4 <4.0.4": "^4.0.4",
-      "rollup@>=2 <2.80": "^2.80.0",
-      "svgo@>=2 <2.8.4": "^2.8.4",
-      "tmp@>=0.2 <0.2.6": "^0.2.6",
-      "vite>sugarss": "-",
-      "ajv@>=6 <6.14": "^6.14.0",
-      "ajv@>=8 <8.18": "^8.18.0",
-      "yaml@>=2 <2.8.3": "^2.8.3",
-      "diff@>=4 <4.0.4": "^4.0.4",
-      "follow-redirects@<1.16.2": "1.16.3",
-      "@babel/core@>=7 <7.29.6": "^7.29.6",
-      "postcss-selector-parser@>=6 <7.1.6": "^7.1.6",
-      "source-map-js@<1.2.2": "^1.2.2",
-      "colord@<2.9.4": "^2.9.4",
-      "braces@3.0.3": "npm:@dieub/braces-depth-guard@3.0.3-pn.3",
-      "eslint-import-resolver-typescript>eslint-plugin-import": "-",
-      "eslint-plugin-import-x@4>minimatch": "^11.0.1"
-    }
+    "node": "^22.13.0 || >=24.0.0"
   }
 }

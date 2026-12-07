@@ -4,7 +4,9 @@ Admin9 管理后台前端，基于 [arco-design-pro-vite-simple](https://github.
 
 ## 开发
 
-Node.js 推荐版本见 `.node-version`。本地开发和下游源码构建可直接使用已安装的兼容 pnpm 10.x。开发时需运行 Laravel 后端。
+Node.js 推荐版本见 `.node-version`。本地开发可直接使用已安装的 pnpm，按以下命令从锁文件安装依赖。开发时需运行 Laravel 后端。
+
+如果使用 pnpm 10.x，从 `10.26.0` 起才支持项目用于允许依赖运行构建脚本的 `allowBuilds` 配置。
 
 ```bash
 pnpm install --frozen-lockfile
