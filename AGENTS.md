@@ -11,6 +11,11 @@ project. Use that project's current implementation and `docs/admin-api.json` as 
 backend contract evidence. Verify inconsistencies at the backend instead of
 inferring current behavior from earlier frontend implementations.
 
+## Project References
+
+- For page layouts and filter placement, see the [layout conventions](docs/layout-conventions.md).
+- For endpoint coverage and response formats, see the [API integration matrix](docs/api-alignment-matrix.md).
+
 ## Repository Model
 
 - `origin` owns Admin9 Web.
