@@ -31,11 +31,16 @@
       v-model:visible="passwordVisible"
       :title="$t('userInfo.password.title')"
       :ok-loading="submitting"
+      :mask-closable="!submitting"
+      :esc-to-close="!submitting"
+      :closable="!submitting"
+      :cancel-button-props="{ disabled: submitting }"
       unmount-on-close
       @before-ok="submitPassword"
+      @before-cancel="() => !submitting"
       @close="resetPasswordForm"
     >
-      <a-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules" layout="vertical">
+      <a-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules" :disabled="submitting" layout="vertical">
         <a-form-item :label="$t('userInfo.password.current')" field="current_password">
           <a-input-password v-model="passwordForm.current_password" autocomplete="current-password" />
         </a-form-item>
@@ -67,6 +72,7 @@
   const userStore = useUserStore();
   const passwordVisible = ref(false);
   const submitting = ref(false);
+  let dialogGeneration = 0;
   const passwordFormRef = ref<FormInstance>();
   const passwordForm = reactive({ current_password: '', password: '', password_confirmation: '' });
   const passwordRules = {
@@ -85,6 +91,8 @@
   };
 
   const resetPasswordForm = () => {
+    dialogGeneration += 1;
+    submitting.value = false;
     Object.assign(passwordForm, { current_password: '', password: '', password_confirmation: '' });
     passwordFormRef.value?.resetFields();
   };
@@ -93,26 +101,31 @@
     passwordVisible.value = true;
   };
   const submitPassword = async (done: (closed: boolean) => void) => {
-    const errors = await passwordFormRef.value?.validate();
-    if (errors) {
-      done(false);
-      return false;
-    }
+    const form = passwordFormRef.value;
+    if (!form || !passwordVisible.value || submitting.value) return false;
+    const generation = dialogGeneration;
+    const isCurrent = () => generation === dialogGeneration && passwordVisible.value;
     submitting.value = true;
-    const requestSession = getSessionSnapshot();
     try {
-      await changePassword(passwordForm);
-      Message.success(t('userInfo.password.success'));
-      done(true);
+      const errors = await form.validate();
+      if (!isCurrent() || errors) return false;
+
+      const requestSession = getSessionSnapshot();
+      await changePassword({ ...passwordForm });
+      if (isCurrent()) {
+        Message.success(t('userInfo.password.success'));
+        done(true);
+      }
       if (userStore.logoutSessionGeneration(requestSession.generation)) await router.replace({ name: 'login' });
       return true;
     } catch (error) {
+      if (!isCurrent()) return false;
       const fields = apiFieldErrors(error, Object.keys(passwordForm));
-      if (Object.keys(fields).length) passwordFormRef.value?.setFields(fields);
+      if (Object.keys(fields).length) form.setFields(fields);
       done(false);
       return false;
     } finally {
-      submitting.value = false;
+      if (generation === dialogGeneration) submitting.value = false;
     }
   };
 </script>
