@@ -1,55 +1,26 @@
 import { adminApi } from '@/api/client';
-import type { components } from '@/api/generated/admin-api';
+import type { components, operations } from '@/api/generated/admin-api';
 import type { ApiOperationResponse } from '@/api/openapi';
 
-type GeneratedActivityLogRecord = components['schemas']['ActivityLogResource'];
-type GeneratedLoginLogRecord = components['schemas']['LoginLogResource'];
-
-// Empty PHP arrays may be serialized as JSON arrays even though OpenAPI describes objects.
-export type LogProperties = GeneratedActivityLogRecord['properties'] | GeneratedLoginLogRecord['context'] | unknown[];
-export interface ActivityLogRecord extends Omit<GeneratedActivityLogRecord, 'properties'> {
-  properties: LogProperties;
-}
-export interface LoginLogRecord extends Omit<GeneratedLoginLogRecord, 'context'> {
-  context: LogProperties;
-}
+export type ActivityLogRecord = components['schemas']['ActivityLogResource'];
+export type LoginLogRecord = components['schemas']['LoginLogResource'];
+export type LogProperties = ActivityLogRecord['properties'] | LoginLogRecord['context'];
 export type LogDateRange = [string, string];
 
 export function toDateRange(value?: string[]): LogDateRange | undefined {
   return value?.length === 2 ? [value[0], value[1]] : undefined;
 }
 
-export interface ActivityLogListParams {
-  log_name?: string;
-  event?: string;
-  subject_type?: string;
-  subject_id?: number;
-  causer_id?: number;
+type LogListParams<T> = Omit<T, 'created_at[]'> & {
   created_at?: LogDateRange;
-  sorts?: string;
   current?: number;
   pageSize?: number;
-}
-
-export interface LoginLogListParams {
-  guard?: string;
-  event?: string;
-  successful?: boolean;
-  account?: string;
-  subject_id?: number;
-  ip_address?: string;
-  created_at?: LogDateRange;
-  sorts?: string;
-  current?: number;
-  pageSize?: number;
-}
-
-type ActivityLogListResponse = Omit<ApiOperationResponse<'admin.activity-logs.index', 200>, 'data'> & {
-  data: ActivityLogRecord[];
 };
-type LoginLogListResponse = Omit<ApiOperationResponse<'admin.login-logs.index', 200>, 'data'> & {
-  data: LoginLogRecord[];
-};
+export type ActivityLogListParams = LogListParams<NonNullable<operations['admin.activity-logs.index']['parameters']['query']>>;
+export type LoginLogListParams = LogListParams<NonNullable<operations['admin.login-logs.index']['parameters']['query']>>;
+
+type ActivityLogListResponse = ApiOperationResponse<'admin.activity-logs.index', 200>;
+type LoginLogListResponse = ApiOperationResponse<'admin.login-logs.index', 200>;
 
 function serializeLogParams(params: Record<string, unknown>) {
   const searchParams = new URLSearchParams();

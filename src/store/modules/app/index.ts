@@ -7,7 +7,8 @@ import { filterLocalAdminMenus, isCurrentMenuRequest } from '@/utils/admin-menu'
 import { getSessionSnapshot } from '@/utils/auth';
 import { AppState, type AppSettings } from './types';
 
-const pendingServerMenuLoads = new WeakMap<object, Promise<void>>();
+// Pinia devtools wraps each action in a distinct proxy. The store state is stable across calls.
+const pendingServerMenuLoads = new WeakMap<object, { controller: AbortController; promise: Promise<void> }>();
 
 const useAppStore = defineStore('app', {
   state: (): AppState => ({
@@ -42,12 +43,14 @@ const useAppStore = defineStore('app', {
     toggleMenu(value: boolean) {
       this.hideMenu = value;
     },
-    async fetchServerMenuConfig() {
-      if (this.serverMenuStatus === 'loading') {
-        await pendingServerMenuLoads.get(this);
-        if (this.serverMenuStatus === 'loading') await this.fetchServerMenuConfig();
+    async fetchServerMenuConfig({ force = false } = {}) {
+      const pending = pendingServerMenuLoads.get(this.$state);
+      if (!force && pending) {
+        await pending.promise;
         return;
       }
+      pending?.controller.abort();
+      const controller = new AbortController();
       const requestId = this.serverMenuRequestId + 1;
       const requestSession = getSessionSnapshot();
       this.serverMenuRequestId = requestId;
@@ -58,7 +61,7 @@ const useAppStore = defineStore('app', {
         activeRequestSession: ReturnType<typeof getSessionSnapshot>
       ): Promise<void> => {
         try {
-          const response = await getMenuList();
+          const response = await getMenuList(controller.signal);
           if (isCurrentMenuRequest(this.serverMenuRequestId, activeRequestId, activeRequestSession, getSessionSnapshot())) {
             this.serverMenu = filterLocalAdminMenus(appRoutes, response.data);
             this.serverMenuStatus = 'ready';
@@ -72,7 +75,12 @@ const useAppStore = defineStore('app', {
         }
 
         const currentSession = getSessionSnapshot();
-        if (this.serverMenuRequestId !== activeRequestId) return;
+        if (this.serverMenuRequestId !== activeRequestId) {
+          // A guard waiting on a superseded load must follow the replacement request.
+          if (activeRequestSession.generation === currentSession.generation)
+            await pendingServerMenuLoads.get(this.$state)?.promise;
+          return;
+        }
         if (!currentSession.token) {
           this.clearServerMenu();
           return;
@@ -83,14 +91,16 @@ const useAppStore = defineStore('app', {
       };
 
       const pendingLoad = fetchForSession(requestId, requestSession);
-      pendingServerMenuLoads.set(this, pendingLoad);
+      pendingServerMenuLoads.set(this.$state, { controller, promise: pendingLoad });
       try {
         await pendingLoad;
       } finally {
-        if (pendingServerMenuLoads.get(this) === pendingLoad) pendingServerMenuLoads.delete(this);
+        if (pendingServerMenuLoads.get(this.$state)?.controller === controller) pendingServerMenuLoads.delete(this.$state);
       }
     },
     clearServerMenu() {
+      pendingServerMenuLoads.get(this.$state)?.controller.abort();
+      pendingServerMenuLoads.delete(this.$state);
       this.serverMenuRequestId += 1;
       this.serverMenu = [];
       this.serverMenuStatus = 'idle';

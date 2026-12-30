@@ -9,7 +9,7 @@
     <a-spin :loading="loading">
       <a-descriptions v-if="member" :column="1" bordered>
         <a-descriptions-item :label="$t('system.member.columns.id')">{{ member.id }}</a-descriptions-item>
-        <a-descriptions-item :label="$t('system.member.columns.name')">{{ member.name }}</a-descriptions-item>
+        <a-descriptions-item :label="$t('system.member.columns.name')">{{ member.name || '-' }}</a-descriptions-item>
         <a-descriptions-item :label="$t('system.member.columns.email')">{{ member.email || '-' }}</a-descriptions-item>
         <a-descriptions-item :label="$t('system.member.columns.mobile')">{{ member.mobile || '-' }}</a-descriptions-item>
         <a-descriptions-item :label="$t('system.member.columns.status')">{{
@@ -51,7 +51,7 @@
     setVisible(true);
     loading.value = true;
     try {
-      const nextMember = (await queryMemberDetail(memberId)).data.member;
+      const nextMember = (await queryMemberDetail(memberId)).data;
       if (requestGeneration === detailRequestGeneration) member.value = nextMember;
     } catch {
       if (requestGeneration === detailRequestGeneration) setVisible(false);

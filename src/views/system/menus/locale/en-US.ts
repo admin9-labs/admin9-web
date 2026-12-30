@@ -1,4 +1,5 @@
 export default {
+  'system.menu.navigationLoadFailed': 'Navigation could not be updated. Refresh to try again.',
   'menu.system.menu': 'Menu Management',
   'system.menu.columns.type': 'Type',
   'system.menu.columns.name': 'Management Name / Code',

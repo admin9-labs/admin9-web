@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import test, { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { AxiosAdapter, AxiosRequestConfig, AxiosResponse } from 'axios';
@@ -13,27 +14,17 @@ import type { AdminMenu } from '../src/api/user';
 
 const userMenu: AdminMenu = {
   id: 2,
-  parent_id: 1,
   code: 'system.users',
   name: 'Users',
   type: 'page',
   path: null,
   component: null,
   icon: null,
-  permission_ids: [],
-  permission_names: [],
-  permissions: [],
-  sort: 0,
-  is_visible: true,
-  is_active: true,
   children: [],
-  created_at: null,
-  updated_at: null,
 };
 const systemMenu: AdminMenu = {
   ...userMenu,
   id: 1,
-  parent_id: null,
   code: 'system',
   type: 'directory',
   children: [userMenu],
@@ -291,7 +282,7 @@ test(
         }
         return failure(500, 'Unexpected request');
       });
-      await assert.rejects(appStore.fetchServerMenuConfig());
+      await assert.rejects(appStore.fetchServerMenuConfig({ force: true }));
       assert.equal(appStore.serverMenuStatus, 'error');
       assert.equal(appStore.serverMenu[0]?.name, 'system');
       const userRoute = (systemRoute.children as Array<{ name: string; meta: object }>).find(
@@ -329,22 +320,44 @@ test(
         outdatedMenuStarted = resolve;
       });
       let mutationMenuRequests = 0;
+      let aborted = false;
+      let releaseFreshTree!: () => void;
+      const waitingForTree = new Promise<void>((resolve) => {
+        releaseFreshTree = resolve;
+      });
       adminApi.defaults.adapter = createAdapter(async (config) => {
         if (config.url !== '/menus/tree') return failure(500, 'Unexpected request');
         mutationMenuRequests += 1;
         if (mutationMenuRequests === 1) {
+          config.signal?.addEventListener?.('abort', () => {
+            aborted = true;
+            releaseOutdatedMenu();
+          });
           outdatedMenuStarted();
           await outdatedMenuResponse;
-          return success([systemMenu]);
+          return failure(503, 'Outdated tree');
         }
+        await waitingForTree;
         return success([]);
       });
       const outdatedMenuLoad = appStore.fetchServerMenuConfig();
       await outdatedMenuRequest;
-      appStore.clearServerMenu();
-      await appStore.fetchServerMenuConfig();
-      releaseOutdatedMenu();
-      await outdatedMenuLoad;
+      const next = mock.fn();
+      NProgress.done = () => NProgress;
+      try {
+        const navigation = guard(userRoute, {}, next);
+        const freshMenuLoad = appStore.fetchServerMenuConfig({ force: true });
+        assert.equal(aborted, true);
+        assert.equal(appStore.serverMenu[0]?.name, 'system');
+        await setImmediate();
+        assert.equal(next.mock.callCount(), 0);
+        releaseFreshTree();
+        await Promise.all([freshMenuLoad, outdatedMenuLoad, navigation]);
+        assert.equal(next.mock.callCount(), 1);
+        assert.deepEqual(next.mock.calls[0].arguments, []);
+      } finally {
+        NProgress.done = originalDone;
+      }
       assert.equal(mutationMenuRequests, 2);
       assert.equal(appStore.serverMenuStatus, 'ready');
       assert.deepEqual(appStore.serverMenu, []);
@@ -367,6 +380,7 @@ test(
       const staleMenuLoad = appStore.fetchServerMenuConfig();
       await staleMenuRequest;
       assert.equal(userStore.logoutCallBack(), true);
+      assert.deepEqual(appStore.serverMenu, []);
       assert.ok(auth.setToken('production-token-b', auth.getSessionSnapshot().generation));
       appStore.serverMenu = [{ name: 'account-b-menu', path: '/account-b', meta: {} } as never];
       appStore.serverMenuStatus = 'ready';

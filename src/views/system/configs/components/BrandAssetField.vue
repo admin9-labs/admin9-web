@@ -19,12 +19,12 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, nextTick, onBeforeUnmount } from 'vue';
+  import { computed, nextTick, onBeforeUnmount, shallowRef } from 'vue';
   import { AImagePicker, type FileItem } from '@admin9-labs/admin9-ui';
   import type { BrandAsset } from '@/config/system-settings';
   import usePermission from '@/hooks/permission';
   import { fileAccept, fileService } from '@/services/fileService';
-  import { fileReferenceId } from '@/utils/file-reference';
+  import fileReferenceId from '@/utils/file-reference';
 
   const props = withDefaults(
     defineProps<{
@@ -43,18 +43,20 @@
     (event: 'change', field: string): void;
   }>();
   const { hasPermission } = usePermission();
-  const selectedFile = computed<FileItem | undefined>(() =>
-    props.asset.url
-      ? {
-          id: fileReferenceId(props.asset.url),
-          name: props.asset.url.split('/').pop() || props.label,
-          type: 'image',
-          groupId: null,
-          url: props.asset.url,
-          status: 'ready',
-        }
-      : undefined
-  );
+  const libraryFile = shallowRef<FileItem>();
+  const selectedFile = computed<FileItem | undefined>(() => {
+    const { url } = props.asset;
+    if (!url) return undefined;
+    if (libraryFile.value?.url === url) return libraryFile.value;
+    return {
+      id: fileReferenceId(url),
+      name: url.split('/').pop() || props.label,
+      type: 'image',
+      groupId: null,
+      url,
+      status: 'ready',
+    };
+  });
   let active = true;
   onBeforeUnmount(() => {
     active = false;
@@ -62,7 +64,8 @@
   const selectFile = async (value: FileItem | FileItem[] | undefined) => {
     if (props.readonly || !hasPermission('system.file.view')) return;
     const file = Array.isArray(value) ? value[0] : value;
-    const url = file?.type === 'image' ? file.url : null;
+    libraryFile.value = file?.type === 'image' ? file : undefined;
+    const url = libraryFile.value?.url ?? null;
     if (url === (props.asset.url || null)) return;
     emit('update:asset', { url });
     await nextTick();

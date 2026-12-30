@@ -31,7 +31,7 @@ export function queryMemberDetail(memberId: number): Promise<MemberDetailRespons
 }
 
 export function updateMember(memberId: number, data: MemberUpdateData): Promise<MemberUpdateResponse> {
-  return adminApi.put<unknown, MemberUpdateResponse>(`/members/${memberId}`, data);
+  return adminApi.patch<unknown, MemberUpdateResponse>(`/members/${memberId}`, data);
 }
 
 export function updateMemberStatus(memberId: number, data: MemberStatusData): Promise<MemberStatusResponse> {

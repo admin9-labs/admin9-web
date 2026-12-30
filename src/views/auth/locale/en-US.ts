@@ -1,4 +1,6 @@
 export default {
+  'logout.success': 'Signed out',
+  'logout.localOnly': 'Signed out locally. Server sign-out could not be confirmed. {detail}',
   'login.identityUnavailable': 'Unable to load your account. Please try again.',
   'login.form.title': 'Login to Arco Design Pro',
   'login.form.userName.errMsg': 'Username cannot be empty',

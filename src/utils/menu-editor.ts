@@ -14,7 +14,7 @@ export interface MenuEditorValues {
   is_active: boolean;
 }
 
-export type MenuEditorOriginalValues = Pick<MenuEditorValues, 'parent_id' | 'type' | 'icon'>;
+export type MenuEditorOriginalValues = Pick<MenuEditorValues, 'parent_id' | 'type' | 'icon' | 'permission_ids'>;
 
 export function buildMenuMutationPayload(
   values: MenuEditorValues,
@@ -34,7 +34,16 @@ export function buildMenuMutationPayload(
     is_active: values.is_active,
   };
 
-  if (includePermissionIds) payload.permission_ids = [...values.permission_ids];
+  if (includePermissionIds) {
+    const previous = original?.permission_ids;
+    if (
+      !previous ||
+      previous.length !== values.permission_ids.length ||
+      previous.some((id) => !values.permission_ids.includes(id))
+    ) {
+      payload.permission_ids = [...values.permission_ids];
+    }
+  }
   if (original !== null) {
     if (original.parent_id === values.parent_id) delete payload.parent_id;
     if (original.type === values.type) delete payload.type;

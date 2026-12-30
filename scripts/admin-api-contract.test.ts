@@ -3,7 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
-import { sourcePath as openapiPath, readOpenApiDocument, assertExpectedContract, workspaceRoot } from './openapi-document';
+import {
+  sourcePath as openapiPath,
+  readOpenApiDocument,
+  assertExpectedContract,
+  workspaceRoot,
+  type OpenApiDocument,
+} from './openapi-document';
 
 const systemApiDirectory = path.join(workspaceRoot, 'src/api/system');
 const businessApiFiles = [
@@ -18,9 +24,6 @@ type ApiClient = 'adminApi' | 'publicApi';
 const dynamicSegment = Symbol('dynamic-segment');
 
 type RouteSegment = string | typeof dynamicSegment;
-type OpenApiDocument = {
-  paths?: Record<string, Partial<Record<string, unknown>>>;
-};
 
 type AxiosCall = {
   filePath: string;
@@ -165,19 +168,20 @@ test('template path segments match OpenAPI parameters and methods exactly', () =
   assert.equal(findMatchingOpenApiPath(paths, 'post', parsed.segments), undefined);
 });
 
-test('Admin9 business API Axios calls match the backend OpenAPI contract', () => {
-  const document = readOpenApiDocument() as OpenApiDocument;
-  assert.ok(document.paths, `OpenAPI document has no paths: ${openapiPath}`);
+function checkedBusinessClients() {
+  const { paths } = readOpenApiDocument();
+  assert.ok(paths, `OpenAPI document has no paths: ${openapiPath}`);
   const calls = businessApiFiles.flatMap((filePath) => collectAxiosCalls(filePath));
   assert.ok(calls.length > 0, 'No direct Axios calls were found in the Admin9 business API files');
 
+  const covered = new Map<string, string>();
   const errors = calls.flatMap((call) => {
     const location = `${path.relative(workspaceRoot, call.filePath)}:${call.line}`;
     if (!call.segments) {
       return [`${location} ${call.method.toUpperCase()} cannot be checked: ${call.error}`];
     }
 
-    const matchedPath = findMatchingOpenApiPath(document.paths, call.method, call.segments, call.client);
+    const matchedPath = findMatchingOpenApiPath(paths, call.method, call.segments, call.client);
 
     if (!matchedPath) {
       const renderedPath = `/${call.segments
@@ -187,42 +191,97 @@ test('Admin9 business API Axios calls match the backend OpenAPI contract', () =>
         `${location} ${call.method.toUpperCase()} ${renderedPath} is missing from ${path.relative(workspaceRoot, openapiPath)}`,
       ];
     }
+    const file = path.relative(path.join(workspaceRoot, 'src/api'), call.filePath).split(path.sep).join('/');
+    covered.set(`${call.method.toUpperCase()} ${matchedPath}`, file);
     return [];
   });
 
   assert.deepEqual(errors, []);
+  return { paths, clients: covered };
+}
+
+test('Admin9 business API Axios calls match the backend OpenAPI contract', () => {
+  const { paths, clients } = checkedBusinessClients();
+  const expected = Object.entries(paths).flatMap(([pathname, methods]) =>
+    Object.keys(methods)
+      .filter((method) => axiosMethods.has(method))
+      .map((method) => `${method.toUpperCase()} ${pathname}`)
+  );
+  assert.deepEqual([...clients.keys()].sort(), expected.sort(), 'every documented operation has a Web client');
 });
 
-test('the API alignment matrix classifies every OpenAPI operation exactly once', () => {
-  const document = readOpenApiDocument() as OpenApiDocument;
-  const httpMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace']);
-  const methodPaths = Object.entries(document.paths ?? {}).flatMap(([pathname, operations]) =>
-    Object.entries(operations).flatMap(([method]) => (httpMethods.has(method) ? [`${method.toUpperCase()} ${pathname}`] : []))
-  );
-  const operationIds = Object.values(document.paths ?? {}).flatMap((operations) =>
+const sdkOnly = new Set([
+  'admin.menus.show',
+  'admin.dictionary-types.show',
+  'admin.system-configs.index',
+  'admin.system-configs.show',
+  'admin.system-configs.store',
+  'admin.system-configs.update',
+  'admin.system-configs.destroy',
+]);
+
+// Operation IDs do not encode the Laravel permission middleware in OpenAPI.
+const specialAccess: Record<string, string> = {
+  'admin.auth.login': '匿名',
+  'admin.auth.refresh': 'Bearer 刷新',
+  'admin.auth.me': '管理员身份',
+  'admin.auth.password.update': '管理员身份',
+  'admin.auth.logout': '管理员身份',
+  'admin.menus.tree': '管理员身份',
+  'admin.users.password.update': 'system.user.reset-password',
+  'admin.users.roles.update': 'system.user.assign-role',
+  'admin.members.update-status': 'system.member.status',
+  'admin.members.reset-password': 'system.member.reset-password',
+  'admin.members.invalidate-sessions': 'system.member.invalidate-sessions',
+  'admin.system-settings.basic.update': 'system.config.update',
+  'admin.system-settings.branding.update': 'system.config.update',
+  'system-settings.public': '匿名',
+};
+
+function expectedAccess(id: string) {
+  if (specialAccess[id]) return specialAccess[id];
+  const [, resource, action] = id.split('.');
+  const permissions: Record<string, string> = {
+    index: 'view',
+    show: 'view',
+    store: 'create',
+    update: 'update',
+    destroy: 'delete',
+  };
+  const scopes: Record<string, string> = {
+    'dictionary-items': 'dictionary',
+    'dictionary-types': 'dictionary',
+    'file-directories': 'file',
+    'system-settings': 'config',
+    'system-configs': 'config',
+  };
+  assert.ok(permissions[action], `Missing permission mapping for ${id}`);
+  return `system.${scopes[resource] ?? resource.replace(/s$/, '')}.${permissions[action]}`;
+}
+
+test('the API matrix matches operations, page coverage, client files and permissions', () => {
+  const { paths, clients } = checkedBusinessClients();
+  const expected = Object.entries(paths).flatMap(([pathname, operations]) =>
     Object.entries(operations).flatMap(([method, operation]) => {
-      if (!httpMethods.has(method)) return [];
-      if (!operation || typeof operation !== 'object' || !('operationId' in operation)) return [];
-      const { operationId } = operation as { operationId?: unknown };
-      return typeof operationId === 'string' ? [operationId] : [];
+      if (!axiosMethods.has(method)) return [];
+      assert.ok(operation && typeof operation === 'object' && 'operationId' in operation);
+      const id = String(operation.operationId);
+      const key = `${method.toUpperCase()} ${pathname}`;
+      const kind = sdkOnly.has(id) ? '仅 SDK' : '页面';
+      return [[kind, key, id, clients.get(key), expectedAccess(id)]];
     })
   );
-  const operationIdSet = new Set(operationIds);
   const matrix = readFileSync(path.join(workspaceRoot, 'docs/api-alignment-matrix.md'), 'utf8');
-  const documented = Array.from(matrix.matchAll(/`([^`]+)`/g), (match) => match[1]).filter((value) =>
-    operationIdSet.has(value)
-  );
-  const documentedMethodPaths = Array.from(
-    matrix.matchAll(
-      /\|\s+(?:已正确接入|已修复契约漂移|新补齐能力|明确排除|仍阻塞)\s+\|\s+(GET|POST|PUT|PATCH|DELETE)\s+`([^`]+)`/g
-    ),
-    (match) => `${match[1]} ${match[2]}`
-  );
-
-  assert.equal(documentedMethodPaths.length, methodPaths.length, 'each method/path operation must appear once in the matrix');
-  assert.deepEqual([...documentedMethodPaths].sort(), [...methodPaths].sort());
-  assert.equal(documented.length, operationIds.length, 'each operationId must appear once in the matrix');
-  assert.deepEqual([...documented].sort(), [...operationIds].sort());
+  const entries = matrix
+    .split('\n')
+    .filter((row) => row.startsWith('| ') && !row.startsWith('| 入口 '))
+    .map((row) =>
+      row
+        .split('|')
+        .slice(1, 6)
+        .map((cell) => cell.trim().replaceAll('`', ''))
+    );
+  assert.deepEqual(entries.sort(), expected.sort());
 });
 
 test('login failures preserve an existing session and refreshes synchronize identity and menus', () => {
@@ -245,6 +304,7 @@ test('login failures preserve an existing session and refreshes synchronize iden
 test('contract validation rejects the old title and missing required operations', () => {
   const document = readOpenApiDocument();
   assert.throws(() => assertExpectedContract({ ...document, info: { title: 'Admin9 API Laravel' } }), /Unexpected/);
+  assert.throws(() => assertExpectedContract({ ...document, info: { ...document.info, version: '0.6.4' } }), /Unexpected/);
   const incomplete = structuredClone(document);
   delete incomplete.paths?.['/api/admin/auth/refresh'];
   assert.throws(() => assertExpectedContract(incomplete), /Unexpected/);

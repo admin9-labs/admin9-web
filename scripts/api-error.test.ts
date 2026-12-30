@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApiError, createApiError, formatApiErrorMessage, invalidatesAuthSession } from '../src/utils/api-error';
+import {
+  ApiError,
+  apiFieldErrors,
+  createApiError,
+  formatApiErrorMessage,
+  invalidatesAuthSession,
+} from '../src/utils/api-error';
 
 test('validation errors preserve fields, machine code, and request correlation', () => {
   const error = createApiError(
@@ -54,4 +60,14 @@ test('only 401 and account_inactive 403 invalidate an authenticated session', ()
   assert.equal(invalidatesAuthSession(createApiError({ message: 'Forbidden' }, { status: 403 })), false);
   assert.equal(invalidatesAuthSession(createApiError({ message: 'Unavailable' }, { status: 503 })), false);
   assert.equal(invalidatesAuthSession(createApiError(undefined, { fallbackMessage: 'Network Error' })), false);
+});
+
+test('only requested validation fields receive the first API error', () => {
+  const errors = { password: ['Too long', 'Invalid'], email: ['Taken'] };
+  const fields = ['password', 'password_confirmation'];
+  assert.deepEqual(apiFieldErrors(new ApiError('Validation', { status: 422, errors }), fields), {
+    password: { status: 'error', message: 'Too long' },
+  });
+  assert.deepEqual(apiFieldErrors(new ApiError('Conflict', { status: 409, errors }), fields), {});
+  assert.deepEqual(apiFieldErrors(new Error('Offline'), fields), {});
 });

@@ -3,7 +3,7 @@ import type { components, operations } from '@/api/generated/admin-api';
 import supportsXhrUploadProgress from '@/utils/file-upload';
 
 export type FileRecord = components['schemas']['FileResource'];
-export type FileType = NonNullable<NonNullable<operations['admin.files.index']['parameters']['query']>['type']>;
+export type FileType = FileRecord['type'];
 type FileListQuery = NonNullable<operations['admin.files.index']['parameters']['query']>;
 export type FileListParams = Omit<FileListQuery, 'types[]'> & { types?: FileListQuery['types[]'] };
 export type FileDirectoryRecord = components['schemas']['FileDirectoryResource'];
@@ -70,24 +70,8 @@ export function updateFileDirectory(
   id: number,
   data: operations['admin.files.update']['requestBody']['content']['application/json']
 ) {
-  return adminApi.put<unknown, operations['admin.files.update']['responses'][200]['content']['application/json']>(
+  return adminApi.patch<unknown, operations['admin.files.update']['responses'][200]['content']['application/json']>(
     `/files/${id}`,
     data
-  );
-}
-
-export function updateFileDirectoryByUrl(
-  data: operations['admin.files.by-url.update']['requestBody']['content']['application/json']
-) {
-  return adminApi.put<unknown, operations['admin.files.by-url.update']['responses'][200]['content']['application/json']>(
-    '/files/by-url',
-    data
-  );
-}
-
-export function deleteFileByUrl(data: operations['admin.files.by-url.destroy']['parameters']['query']) {
-  return adminApi.delete<unknown, operations['admin.files.by-url.destroy']['responses'][200]['content']['application/json']>(
-    '/files/by-url',
-    { params: data }
   );
 }

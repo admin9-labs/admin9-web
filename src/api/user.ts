@@ -5,7 +5,7 @@ import type { ApiOperationResponse } from '@/api/openapi';
 export type LoginData = operations['admin.auth.login']['requestBody']['content']['application/json'];
 export type LoginRes = ApiOperationResponse<'admin.auth.login', 200>['data'];
 export type AuthIdentityRes = ApiOperationResponse<'admin.auth.me', 200>['data'];
-export type AdminMenu = components['schemas']['MenuResource'];
+export type AdminMenu = components['schemas']['NavigationMenuResource'];
 
 type LoginResponse = ApiOperationResponse<'admin.auth.login', 200>;
 type RefreshResponse = ApiOperationResponse<'admin.auth.refresh', 200>;
@@ -31,8 +31,8 @@ export function getUserInfo(): Promise<IdentityResponse> {
   return adminApi.get<unknown, IdentityResponse>('/auth/me');
 }
 
-export function getMenuList(): Promise<MenuTreeResponse> {
-  return adminApi.get<unknown, MenuTreeResponse>('/menus/tree');
+export function getMenuList(signal?: AbortSignal): Promise<MenuTreeResponse> {
+  return adminApi.get<unknown, MenuTreeResponse>('/menus/tree', { signal });
 }
 
 export function changePassword(data: ChangePasswordData): Promise<ChangePasswordResponse> {

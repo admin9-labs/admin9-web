@@ -161,8 +161,8 @@
     try {
       const res = await queryPermissionDetail(record.id);
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return;
-      isSystemPermission.value = res.data.permission.is_system;
-      assignPermission(res.data.permission);
+      isSystemPermission.value = res.data.is_system;
+      assignPermission(res.data);
     } catch {
       if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setVisible(false);
     } finally {

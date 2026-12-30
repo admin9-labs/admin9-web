@@ -16,6 +16,12 @@
     "lib": ["es2020", "dom"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*", "src/**/*.vue", "scripts/auth-runtime.test.ts", "scripts/auth-production-runtime.test.ts"],
+  "include": [
+    "src/**/*",
+    "src/**/*.vue",
+    "scripts/auth-runtime.test.ts",
+    "scripts/auth-production-runtime.test.ts",
+    "scripts/system-config.test.ts"
+  ],
   "exclude": ["node_modules"]
 }

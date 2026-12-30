@@ -103,6 +103,13 @@ export function installApiInterceptors(client: AxiosInstance, runtime: ApiInterc
     return true;
   };
 
+  const rejectResponse = async (error: ApiError, config?: RetriableRequestConfig) => {
+    const cleared = invalidatesAuthSession(error) && (await teardownRequestSession(config, error));
+    // Explicit logout owns the notice unless the interceptor already signed the user out.
+    if (requestPath(config) !== '/auth/logout' || cleared) notifyError(error, config);
+    return Promise.reject(error);
+  };
+
   const synchronizeRefreshedIdentity = async (responseData: RefreshIdentity, session: AuthSessionSnapshot) => {
     const { appStore, userStore } = await runtime.loadStores();
     if (!responseData.permission_names) return false;
@@ -186,9 +193,7 @@ export function installApiInterceptors(client: AxiosInstance, runtime: ApiInterc
       if (body.success === false || body.code !== 0) {
         const config = response.config as RetriableRequestConfig;
         const error = createApiError(body, { status: response.status, headers: response.headers });
-        if (invalidatesAuthSession(error)) await teardownRequestSession(config, error);
-        notifyError(error, config);
-        return Promise.reject(error);
+        return rejectResponse(error, config);
       }
       const session = requestSession(response.config as RetriableRequestConfig);
       if (session && session.generation !== runtime.getSessionSnapshot().generation) {
@@ -228,9 +233,7 @@ export function installApiInterceptors(client: AxiosInstance, runtime: ApiInterc
         headers: axiosError.response?.headers,
         fallbackMessage: axiosError.message,
       });
-      if (invalidatesAuthSession(error)) await teardownRequestSession(config, error);
-      notifyError(error, config);
-      return Promise.reject(error);
+      return rejectResponse(error, config);
     }
   );
 

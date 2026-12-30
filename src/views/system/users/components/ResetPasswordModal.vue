@@ -40,6 +40,7 @@
   import { reactive, ref } from 'vue';
   import { Message, type FormInstance } from '@arco-design/web-vue';
   import { useI18n } from 'vue-i18n';
+  import { apiFieldErrors } from '@/utils/api-error';
   import { useVisible } from '@/hooks';
   import { resetUserPassword, type UserRecord } from '@/api/system/user';
 
@@ -130,8 +131,11 @@
       if (!isCurrentSession(requestGeneration, targetId)) return;
       Message.success(t('system.user.passwordModal.success'));
       done(true);
-    } catch {
-      if (isCurrentSession(requestGeneration, targetId)) done(false);
+    } catch (error) {
+      if (!isCurrentSession(requestGeneration, targetId)) return;
+      const fields = apiFieldErrors(error, ['password', 'password_confirmation']);
+      if (Object.keys(fields).length) formRef.value?.setFields(fields);
+      done(false);
     } finally {
       if (isCurrentSession(requestGeneration, targetId)) submitLoading.value = false;
     }

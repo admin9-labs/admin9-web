@@ -11,7 +11,7 @@ export const sourcePath = path.resolve(
 type JsonObject = { [key: string]: unknown };
 
 export interface OpenApiDocument {
-  info?: { title?: string };
+  info?: { title?: string; version?: string };
   paths?: Record<string, Record<string, unknown>>;
   components?: { schemas?: Record<string, JsonObject> };
 }
@@ -75,7 +75,11 @@ export function assertExpectedContract(schema: OpenApiDocument) {
       operation && typeof operation === 'object' && 'operationId' in operation ? [operation.operationId] : []
     )
   );
-  if (schema.info?.title !== 'Admin9 Admin API' || requiredOperations.some((id) => !ids.has(id))) {
+  if (
+    schema.info?.title !== 'Admin9 Admin API' ||
+    schema.info.version !== '1.0.0' ||
+    requiredOperations.some((id) => !ids.has(id))
+  ) {
     throw new Error(`Unexpected Admin9 OpenAPI contract: ${sourcePath}`);
   }
 }

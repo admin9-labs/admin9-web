@@ -8,11 +8,11 @@ export const ADMIN_MENU_ROUTE_REGISTRY = {
   'system.roles': { routeName: 'SystemRole', expectedType: 'page' },
   'system.permissions': { routeName: 'SystemPermission', expectedType: 'page' },
   'system.users': { routeName: 'SystemUser', expectedType: 'page' },
-  'SystemMember': { routeName: 'SystemMember', expectedType: 'page' },
-  'system.file': { routeName: 'SystemFiles', expectedType: 'page' },
+  'system.members': { routeName: 'SystemMember', expectedType: 'page' },
+  'system.files': { routeName: 'SystemFiles', expectedType: 'page' },
   'system.menus': { routeName: 'SystemMenu', expectedType: 'page' },
   'system.dictionaries': { routeName: 'SystemDict', expectedType: 'page' },
-  'system.configs': { routeName: 'SystemConfig', expectedType: 'page' },
+  'system.settings': { routeName: 'SystemConfig', expectedType: 'page' },
   'system.logs': { routeName: 'SystemLog', expectedType: 'page' },
 } as const;
 
@@ -59,7 +59,6 @@ function buildRegisteredMenuTree(
   expectedParentType: 'root' | 'directory'
 ): RouteRecordNormalized[] {
   return backendMenus.flatMap((menu, order) => {
-    if (!menu.is_active || !menu.is_visible) return [];
     if (expectedParentType === 'root' && menu.type !== 'directory') return [];
     if (expectedParentType === 'directory' && menu.type !== 'page') return [];
 

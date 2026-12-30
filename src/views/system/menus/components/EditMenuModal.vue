@@ -4,11 +4,16 @@
     :title="isEdit ? $t('system.menu.editModal.titleEdit') : $t('system.menu.editModal.titleCreate')"
     width="min(600px, 100vw)"
     :ok-loading="saving || permissionLoading"
+    :mask-closable="!saving"
+    :esc-to-close="!saving"
+    :closable="!saving"
+    :cancel-button-props="{ disabled: saving }"
     unmount-on-close
     @before-ok="onSave"
+    @before-cancel="onBeforeCancel"
     @close="onReset"
   >
-    <a-form ref="formRef" :model="formData" :rules="formRules" layout="vertical">
+    <a-form ref="formRef" :model="formData" :rules="formRules" :disabled="saving" layout="vertical">
       <a-form-item :label="$t('system.menu.editModal.parentId')" field="parent_id">
         <a-cascader
           v-model="parentIdModel"
@@ -53,7 +58,12 @@
         />
       </a-form-item>
       <a-form-item v-if="formData.type !== 'button'" :label="$t('system.menu.editModal.icon')" field="icon">
-        <AIconPicker v-model="iconPickerModel" :placeholder="$t('system.menu.editModal.icon.placeholder')" allow-clear>
+        <AIconPicker
+          v-model="iconPickerModel"
+          :disabled="saving"
+          :placeholder="$t('system.menu.editModal.icon.placeholder')"
+          allow-clear
+        >
           <template #icon="{ iconName }">
             <component :is="resolveMenuIcon(iconName)" v-if="resolveMenuIcon(iconName)" />
           </template>
@@ -68,7 +78,7 @@
               : $t('system.menu.editModal.permission.placeholder')
           "
           :loading="permissionLoading"
-          :disabled="!canEditPermissionBinding"
+          :disabled="saving || !canEditPermissionBinding"
           allow-clear
           allow-search
           multiple
@@ -110,12 +120,12 @@
   import { menuRouteRegistrationIssue, shouldValidateMenuRouteRegistration } from '@/utils/admin-menu';
   import { buildMenuMutationPayload, type MenuEditorOriginalValues, type MenuEditorValues } from '@/utils/menu-editor';
   import { isSupportedMenuIconInput, resolveMenuIcon } from '@/utils/menu-icons';
-  import { createMenu, updateMenu, type MenuRecord, type MenuType } from '@/api/system/menu';
-  import { queryPermissionList, type PermissionRecord } from '@/api/system/permission';
+  import { createMenu, updateMenu, type MenuRecord, type MenuPermission, type MenuType } from '@/api/system/menu';
+  import { queryPermissionList } from '@/api/system/permission';
 
   defineOptions({ name: 'EditMenuModal' });
 
-  const emit = defineEmits<{ (e: 'success'): void }>();
+  const emit = defineEmits<{ success: [bindingsChanged: boolean] }>();
 
   const { t } = useI18n();
   const { visible, setVisible } = useVisible();
@@ -125,7 +135,7 @@
   const originalRouteIdentity = ref<Pick<MenuRecord, 'code' | 'type'> | null>(null);
   const originalEditorValues = ref<MenuEditorOriginalValues | null>(null);
   const menuTree = ref<MenuRecord[]>([]);
-  const permissions = ref<PermissionRecord[]>([]);
+  const permissions = ref<MenuPermission[]>([]);
   const permissionLoading = ref(false);
   const canEditPermissionBinding = ref(false);
   let permissionRequestId = 0;
@@ -229,7 +239,7 @@
 
   const cascaderOptions = computed(() => buildCascaderOptions(menuTree.value, formData.type, editingId.value ?? undefined));
 
-  const getPermissionLabel = (permission: PermissionRecord) => {
+  const getPermissionLabel = (permission: MenuPermission) => {
     if (!permission.display_name || permission.display_name === permission.name) return permission.name;
     return `${permission.display_name} (${permission.name})`;
   };
@@ -243,7 +253,6 @@
       canEditPermissionBinding.value = true;
     } catch {
       if (requestId !== permissionRequestId) return;
-      permissions.value = [];
       canEditPermissionBinding.value = false;
     } finally {
       if (requestId === permissionRequestId) permissionLoading.value = false;
@@ -273,7 +282,12 @@
     formRef.value?.resetFields();
   };
 
+  const onBeforeCancel = () => !saving.value;
   const onSave = async (done: (closed: boolean) => void) => {
+    if (saving.value || permissionLoading.value) {
+      done(false);
+      return;
+    }
     formData.name = formData.name.trim();
     formData.code = formData.code.trim();
     formData.icon = formData.icon.trim();
@@ -302,27 +316,23 @@
       done(false);
       return;
     }
-    const errors = await formRef.value?.validate();
-    if (errors) {
-      done(false);
-      return;
-    }
-
+    const targetId = editingId.value;
     setSaving(true);
     try {
-      const payload = buildMenuMutationPayload(
-        formData,
-        canEditPermissionBinding.value,
-        isEdit.value ? originalEditorValues.value : null
-      );
-      if (isEdit.value) {
-        await updateMenu(editingId.value as number, payload);
+      if (await formRef.value?.validate()) {
+        done(false);
+        return;
+      }
+      const payload = buildMenuMutationPayload(formData, canEditPermissionBinding.value, originalEditorValues.value);
+      const bindingsChanged = targetId !== null && payload.permission_ids !== undefined;
+      if (targetId !== null) {
+        await updateMenu(targetId, payload);
         Message.success(t('system.menu.editModal.updateSuccess'));
       } else {
         await createMenu(payload);
         Message.success(t('system.menu.editModal.createSuccess'));
       }
-      emit('success');
+      emit('success', bindingsChanged);
       done(true);
     } catch {
       done(false);
@@ -361,6 +371,7 @@
       parent_id: record.parent_id,
       type: record.type,
       icon: record.icon ?? '',
+      permission_ids: record.permissions.map((permission) => permission.id),
     };
     formData.parent_id = record.parent_id;
     formData.type = record.type;
@@ -369,7 +380,8 @@
     formData.path = record.path ?? '';
     formData.component = record.component ?? '';
     formData.icon = record.icon ?? '';
-    formData.permission_ids = [...record.permission_ids];
+    permissions.value = record.permissions;
+    formData.permission_ids = [...originalEditorValues.value.permission_ids];
     formData.sort = record.sort;
     formData.is_visible = record.is_visible;
     formData.is_active = record.is_active;

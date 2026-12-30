@@ -229,8 +229,8 @@
     try {
       const res = await queryDictTypeList({
         keyword: typeKeyword.value || undefined,
-        current: typePagination.current,
-        pageSize: typePagination.pageSize,
+        page: typePagination.current,
+        page_size: typePagination.pageSize,
       });
       if (requestId !== typeRequestId) return;
       typeData.value = res.data;
@@ -259,8 +259,8 @@
       const res = await queryDictItemList({
         dictionary_type_id: dictionaryTypeId,
         keyword: itemKeyword.value || undefined,
-        current: itemPagination.current,
-        pageSize: itemPagination.pageSize,
+        page: itemPagination.current,
+        page_size: itemPagination.pageSize,
       });
       if (requestSequence !== itemRequestSequence) return;
       itemData.value = res.data;
