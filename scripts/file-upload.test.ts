@@ -164,9 +164,8 @@ test('file listing maps a single allowed type and preserves backend pagination',
       {
         params: {
           page: 2,
-          per_page: 15,
-          search: 'cover',
-          type: undefined,
+          page_size: 15,
+          keyword: 'cover',
           types: ['image'],
           directory_id: undefined,
           ungrouped: true,

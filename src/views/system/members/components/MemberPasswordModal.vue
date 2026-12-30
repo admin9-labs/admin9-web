@@ -32,6 +32,7 @@
   import { useI18n } from 'vue-i18n';
   import { useVisible } from '@/hooks';
   import { resetMemberPassword, type MemberRecord } from '@/api/system/member';
+  import { apiFieldErrors } from '@/utils/api-error';
 
   defineOptions({ name: 'MemberPasswordModal' });
 
@@ -78,7 +79,7 @@
   const onEdit = (member: MemberRecord) => {
     onReset();
     memberId.value = member.id;
-    memberName.value = member.name;
+    memberName.value = member.name || member.email || member.mobile || `#${member.id}`;
     setVisible(true);
   };
   const isCurrentSession = (generation: number, targetMemberId: number) =>
@@ -108,8 +109,10 @@
       Message.success(t('system.member.password.success'));
       emit('success');
       done(true);
-    } catch {
+    } catch (error) {
       if (!isCurrentSession(requestGeneration, targetMemberId)) return;
+      const fields = apiFieldErrors(error, Object.keys(formData));
+      if (Object.keys(fields).length) formRef.value?.setFields(fields);
       done(false);
     } finally {
       if (isCurrentSession(requestGeneration, targetMemberId)) submitLoading.value = false;

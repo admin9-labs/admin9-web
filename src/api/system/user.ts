@@ -35,7 +35,7 @@ export function queryUserDetail(userId: number): Promise<UserDetailResponse> {
 }
 
 export function updateUser(userId: number, data: UserUpdateData): Promise<UserUpdateResponse> {
-  return adminApi.put<unknown, UserUpdateResponse>(`/users/${userId}`, data);
+  return adminApi.patch<unknown, UserUpdateResponse>(`/users/${userId}`, data);
 }
 
 export function deleteUser(userId: number): Promise<UserDeleteResponse> {

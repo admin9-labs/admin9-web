@@ -6,7 +6,13 @@ import { createPinia, defineStore, setActivePinia } from 'pinia';
 import { NavigationFailureType, createMemoryHistory, createRouter, isNavigationFailure, type Router } from 'vue-router';
 import { ApiError, invalidatesAuthSession } from '../src/utils/api-error';
 import type { ApiInterceptorUserStore } from '../src/api/interceptor';
-import { createAuthSessionState, sessionMatches, type AuthSessionSnapshot, type StorageLike } from '../src/utils/auth-session';
+import {
+  completeLogoutAttempt,
+  createAuthSessionState,
+  sessionMatches,
+  type AuthSessionSnapshot,
+  type StorageLike,
+} from '../src/utils/auth-session';
 import setupUserLoginInfoGuardCore, { initialIdentityUnavailable } from '../src/router/guard/userLoginInfoCore';
 
 function createStorage(): StorageLike {
@@ -825,4 +831,69 @@ test('a late initial identity failure does not hide a newer successful navigatio
   } finally {
     harness.cleanup();
   }
+});
+
+function logout(harness: Awaited<ReturnType<typeof createHarness>>) {
+  const { userStore, client, authenticated } = harness;
+  return completeLogoutAttempt(
+    () => client.post('/auth/logout'),
+    () => userStore.logoutCallBack(authenticated),
+    () => userStore.logoutSessionGeneration(authenticated.generation)
+  );
+}
+
+[200, 401, 503].forEach((status) => {
+  test(`logout ${status} after a token rotation clears the same login with one local-only result`, async (t) => {
+    const harness = await createHarness();
+    t.after(harness.cleanup);
+    harness.setHandler((config) => {
+      assert.equal(config.url, '/auth/logout');
+      assert.ok(harness.sessionState.replaceToken(harness.authenticated, 'rotated'));
+      return status === 200 ? success({}) : failure(status, 'Unconfirmed');
+    });
+    const result = await logout(harness);
+    assert.equal(result?.confirmed, false);
+    assert.equal(harness.sessionState.snapshot().token, null);
+    assert.equal(harness.userStore.logoutCount, 1);
+    assert.deepEqual(harness.notifications, []);
+    assert.equal(harness.router.currentRoute.value.name, 'protected');
+  });
+
+  test(`logout ${status} for an older login leaves the new account alone`, async (t) => {
+    const harness = await createHarness();
+    t.after(harness.cleanup);
+    harness.setHandler(() => {
+      assert.ok(harness.sessionState.beginSession('account-b', harness.authenticated.generation));
+      return status === 200 ? success({}) : failure(status, 'Unconfirmed');
+    });
+    assert.equal(await logout(harness), null);
+    assert.equal(harness.sessionState.snapshot().token, 'account-b');
+    assert.equal(harness.userStore.logoutCount, 0);
+    assert.deepEqual(harness.notifications, []);
+    assert.equal(harness.router.currentRoute.value.name, 'protected');
+  });
+});
+
+test('logout 503 reports local cleanup once with the server retry and request details', async () => {
+  const harness = await createHarness();
+  harness.setHandler(() => ({ ...failure(503, 'Unavailable'), headers: { 'Retry-After': '15' } }));
+  const result = await logout(harness);
+  assert.ok(result?.error instanceof ApiError);
+  assert.equal(result.error.retryAfter, 15);
+  assert.equal(result.error.requestId, '019fffff-0000-7000-8000-000000000002');
+  assert.equal(harness.sessionState.snapshot().token, null);
+  assert.deepEqual(harness.notifications, []);
+  harness.cleanup();
+});
+
+test('logout 401 redirects exactly once and reports the expired session', async () => {
+  const harness = await createHarness();
+  harness.setHandler(() => failure(401, 'Unauthenticated'));
+  const result = await logout(harness);
+  assert.equal(result, null);
+  assert.equal(harness.sessionState.snapshot().token, null);
+  assert.equal(harness.userStore.logoutCount, 1);
+  assert.equal(harness.router.currentRoute.value.name, 'login');
+  assert.equal(harness.notifications.length, 1);
+  harness.cleanup();
 });

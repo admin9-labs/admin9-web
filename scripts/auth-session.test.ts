@@ -145,29 +145,27 @@ test('password success cannot clear a login with a newer generation', () => {
   assert.deepEqual(state.snapshot(), newerLogin);
 });
 
-test('logout returns local cleanup success whether the remote call succeeds or fails', async () => {
-  assert.equal(
-    await completeLogoutAttempt(
-      async () => undefined,
-      () => true
-    ),
-    true
+test('logout distinguishes confirmed server logout from local cleanup after a network failure', async () => {
+  const success = await completeLogoutAttempt(
+    async () => undefined,
+    () => true,
+    () => assert.fail('original session was already cleared')
   );
-  assert.equal(
-    await completeLogoutAttempt(
-      async () => Promise.reject(new Error('expired')),
-      () => true
-    ),
-    true
+  assert.deepEqual(success, { confirmed: true });
+  const offline = new Error('offline');
+  const local = await completeLogoutAttempt(
+    async () => Promise.reject(offline),
+    () => assert.fail('server confirmation failed'),
+    () => true
   );
+  assert.equal(local?.error, offline);
 });
 
 test('logout does not report success when a newer login prevents local cleanup', async () => {
-  assert.equal(
-    await completeLogoutAttempt(
-      async () => undefined,
-      () => false
-    ),
-    false
+  const result = await completeLogoutAttempt(
+    async () => undefined,
+    () => false,
+    () => false
   );
+  assert.equal(result, null);
 });

@@ -57,6 +57,7 @@
   import { useRouter } from 'vue-router';
   import { changePassword } from '@/api/user';
   import { useUserStore } from '@/store';
+  import { apiFieldErrors } from '@/utils/api-error';
   import { getSessionSnapshot } from '@/utils/auth';
 
   defineOptions({ name: 'UserInfo' });
@@ -105,7 +106,9 @@
       done(true);
       if (userStore.logoutSessionGeneration(requestSession.generation)) await router.replace({ name: 'login' });
       return true;
-    } catch {
+    } catch (error) {
+      const fields = apiFieldErrors(error, Object.keys(passwordForm));
+      if (Object.keys(fields).length) passwordFormRef.value?.setFields(fields);
       done(false);
       return false;
     } finally {

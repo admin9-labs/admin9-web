@@ -4,8 +4,13 @@
     :title="isEdit ? $t('system.role.editModal.titleEdit') : $t('system.role.editModal.titleCreate')"
     width="min(720px, 100vw)"
     :ok-loading="loading"
+    :mask-closable="!submitLoading"
+    :esc-to-close="!submitLoading"
+    :closable="!submitLoading"
+    :cancel-button-props="{ disabled: submitLoading }"
     unmount-on-close
     @before-ok="onSave"
+    @before-cancel="onBeforeCancel"
     @close="onReset"
   >
     <a-form ref="formRef" :model="formData" :rules="formRules" :disabled="loading" layout="vertical">
@@ -17,7 +22,7 @@
           show-word-limit
         />
       </a-form-item>
-      <a-form-item v-if="canManagePermissions" :label="$t('system.role.editModal.permissions')" field="permissions">
+      <a-form-item v-if="canManagePermissions" :label="$t('system.role.editModal.permissions')" field="permission_ids">
         <div class="permission-catalog">
           <div v-if="permissionGroups.length > 0" class="permission-toolbar">
             <a-checkbox :model-value="isAllChecked" :indeterminate="isAllIndeterminate" @change="handleSelectAllChange">
@@ -35,7 +40,7 @@
                 :model-value="isGroupChecked(group)"
                 :indeterminate="isGroupIndeterminate(group)"
                 @click.stop
-                @change="(checked: CheckboxValue) => handleGroupChange(group, checked)"
+                @change="(checked: CheckboxValue) => handlePermissionChange(groupPermissionIds(group), checked)"
               >
                 {{ group.label }}
               </a-checkbox>
@@ -45,10 +50,10 @@
             <div v-show="expandedGroups.has(group.key)" class="permission-group-body">
               <a-checkbox
                 v-for="permission in group.permissions"
-                :key="permission.name"
-                :model-value="formData.permissions.includes(permission.name)"
+                :key="permission.id"
+                :model-value="formData.permission_ids.includes(permission.id)"
                 class="permission-item"
-                @change="(checked: CheckboxValue) => handlePermissionChange(permission.name, checked)"
+                @change="(checked: CheckboxValue) => handlePermissionChange([permission.id], checked)"
               >
                 <span class="permission-item-content">
                   <span class="permission-item-title">
@@ -76,11 +81,11 @@
   import { Message } from '@arco-design/web-vue';
   import type { FormInstance } from '@arco-design/web-vue';
   import { useI18n } from 'vue-i18n';
-  import { useLoading, useVisible } from '@/hooks';
+  import { useVisible } from '@/hooks';
   import { createRole, queryRoleDetail, updateRole, type RoleRecord } from '@/api/system/role';
   import type { PermissionRecord } from '@/api/system/permission';
   import { isCurrentEditorRequest } from '@/utils/async-editor';
-  import { buildRoleWritePayload } from '@/utils/role';
+  import buildRoleWritePayload from '@/utils/role';
 
   interface PermissionGroup {
     key: string;
@@ -94,17 +99,20 @@
 
   const { t } = useI18n();
   const { visible, setVisible } = useVisible();
-  const { loading, setLoading } = useLoading(false);
+  const detailLoading = ref(false);
+  const submitLoading = ref(false);
+  const loading = computed(() => detailLoading.value || submitLoading.value);
   const formRef = ref<FormInstance>();
   const editingId = ref<number | null>(null);
   const canManagePermissions = ref(false);
   const permissionGroups = ref<PermissionGroup[]>([]);
   const expandedGroups = ref<Set<string>>(new Set());
   let editorGeneration = 0;
+  let originalPermissionIds: Set<number> | undefined;
 
   const formData = reactive({
     name: '',
-    permissions: [] as string[],
+    permission_ids: [] as number[],
   });
 
   const formRules = {
@@ -112,15 +120,15 @@
   };
 
   const isEdit = computed(() => editingId.value !== null);
-  const allPermissionNames = computed(() =>
-    permissionGroups.value.flatMap((group) => group.permissions.map((permission) => permission.name))
+  const allPermissionIds = computed(() =>
+    permissionGroups.value.flatMap((group) => group.permissions.map((permission) => permission.id))
   );
   const isAllChecked = computed(
-    () => allPermissionNames.value.length > 0 && allPermissionNames.value.every((name) => formData.permissions.includes(name))
+    () => allPermissionIds.value.length > 0 && allPermissionIds.value.every((id) => formData.permission_ids.includes(id))
   );
   const isAllIndeterminate = computed(() => {
-    const selectedCount = allPermissionNames.value.filter((name) => formData.permissions.includes(name)).length;
-    return selectedCount > 0 && selectedCount < allPermissionNames.value.length;
+    const selectedCount = allPermissionIds.value.filter((id) => formData.permission_ids.includes(id)).length;
+    return selectedCount > 0 && selectedCount < allPermissionIds.value.length;
   });
   const isAllExpanded = computed(
     () => permissionGroups.value.length > 0 && permissionGroups.value.every((group) => expandedGroups.value.has(group.key))
@@ -149,7 +157,8 @@
   };
 
   const toggleAllGroups = () => {
-    expandedGroups.value = isAllExpanded.value ? new Set() : new Set(permissionGroups.value.map((group) => group.key));
+    if (isAllExpanded.value) expandedGroups.value.clear();
+    else expandAllGroups();
   };
 
   const toggleGroup = (key: string) => {
@@ -160,61 +169,39 @@
     }
   };
 
-  const groupPermissionNames = (group: PermissionGroup) => group.permissions.map((permission) => permission.name);
+  const groupPermissionIds = (group: PermissionGroup) => group.permissions.map((permission) => permission.id);
 
   const selectedGroupCount = (group: PermissionGroup) =>
-    groupPermissionNames(group).filter((name) => formData.permissions.includes(name)).length;
+    groupPermissionIds(group).filter((id) => formData.permission_ids.includes(id)).length;
 
   const isGroupChecked = (group: PermissionGroup) =>
-    group.permissions.length > 0 && groupPermissionNames(group).every((name) => formData.permissions.includes(name));
+    group.permissions.length > 0 && groupPermissionIds(group).every((id) => formData.permission_ids.includes(id));
 
   const isGroupIndeterminate = (group: PermissionGroup) => {
     const selectedCount = selectedGroupCount(group);
     return selectedCount > 0 && selectedCount < group.permissions.length;
   };
 
-  const onSelectAll = (checked: boolean) => {
-    formData.permissions = checked ? [...allPermissionNames.value] : [];
+  const handlePermissionChange = (ids: number[], checked: CheckboxValue) => {
+    if (typeof checked !== 'boolean') return;
+    const selected = new Set(formData.permission_ids);
+    ids.forEach((id) => (checked ? selected.add(id) : selected.delete(id)));
+    formData.permission_ids = Array.from(selected);
   };
 
-  const onGroupChange = (group: PermissionGroup, checked: boolean) => {
-    const names = groupPermissionNames(group);
-    const selected = new Set(formData.permissions);
-    names.forEach((name) => (checked ? selected.add(name) : selected.delete(name)));
-    formData.permissions = Array.from(selected);
-  };
-
-  const onPermissionChange = (name: string, checked: boolean) => {
-    const selected = new Set(formData.permissions);
-    if (checked) {
-      selected.add(name);
-    } else {
-      selected.delete(name);
-    }
-    formData.permissions = Array.from(selected);
-  };
-
-  const handleSelectAllChange = (value: CheckboxValue) => {
-    if (typeof value === 'boolean') onSelectAll(value);
-  };
-
-  const handleGroupChange = (group: PermissionGroup, value: CheckboxValue) => {
-    if (typeof value === 'boolean') onGroupChange(group, value);
-  };
-
-  const handlePermissionChange = (name: string, value: CheckboxValue) => {
-    if (typeof value === 'boolean') onPermissionChange(name, value);
-  };
+  const handleSelectAllChange = (checked: CheckboxValue) => handlePermissionChange(allPermissionIds.value, checked);
 
   const onReset = () => {
     editorGeneration += 1;
     editingId.value = null;
+    originalPermissionIds = undefined;
     canManagePermissions.value = false;
     permissionGroups.value = [];
     expandedGroups.value = new Set();
     formData.name = '';
-    formData.permissions = [];
-    setLoading(false);
+    formData.permission_ids = [];
+    detailLoading.value = false;
+    submitLoading.value = false;
     formRef.value?.resetFields();
   };
 
@@ -234,39 +221,45 @@
     expandAllGroups();
     editingId.value = record.id;
     formData.name = record.name;
-    formData.permissions = record.permissions?.map((permission) => permission.name) ?? [];
+    formData.permission_ids = record.permissions?.map((permission) => permission.id) ?? [];
     setVisible(true);
-    setLoading(true);
+    detailLoading.value = true;
 
     try {
       const res = await queryRoleDetail(record.id);
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return;
-      formData.name = res.data.role.name;
+      formData.name = res.data.name;
       if (canManagePermissions.value) {
-        formData.permissions = res.data.role.permissions?.map((permission) => permission.name) ?? [];
+        formData.permission_ids = res.data.permissions.map((permission) => permission.id);
+        originalPermissionIds = new Set(formData.permission_ids);
       }
     } catch {
       if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setVisible(false);
     } finally {
-      if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setLoading(false);
+      if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) detailLoading.value = false;
     }
   };
 
+  const onBeforeCancel = () => !submitLoading.value;
   const onSave = async (done: (closed: boolean) => void) => {
+    if (loading.value) return false;
     const request = { generation: editorGeneration, target: editingId.value };
-    formData.name = formData.name.trim();
-    const errors = await formRef.value?.validate();
-    if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
-    if (errors) {
-      done(false);
-      return false;
-    }
-
-    setLoading(true);
-    const creating = request.target === null;
-    const payload = buildRoleWritePayload(formData.name, canManagePermissions.value ? formData.permissions : undefined);
-
+    submitLoading.value = true;
     try {
+      formData.name = formData.name.trim();
+      const errors = await formRef.value?.validate();
+      if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
+      if (errors) {
+        done(false);
+        return false;
+      }
+
+      const creating = request.target === null;
+      const payload = buildRoleWritePayload(
+        formData.name,
+        canManagePermissions.value ? formData.permission_ids : undefined,
+        originalPermissionIds
+      );
       if (creating) {
         await createRole(payload);
       } else {
@@ -283,7 +276,7 @@
       done(false);
       return false;
     } finally {
-      if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setLoading(false);
+      if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) submitLoading.value = false;
     }
   };
 
@@ -314,20 +307,20 @@
     gap: 8px;
     align-items: center;
     padding: 10px 12px;
-    background-color: var(--color-fill-2);
     cursor: pointer;
     user-select: none;
+    background-color: var(--color-fill-2);
   }
 
   .permission-group-count {
     margin-left: auto;
-    color: var(--color-text-3);
     font-size: 12px;
+    color: var(--color-text-3);
   }
 
   .permission-group-arrow {
-    color: var(--color-text-3);
     font-size: 12px;
+    color: var(--color-text-3);
     transition: transform 0.2s;
 
     &.expanded {
@@ -371,10 +364,10 @@
   .permission-item-name,
   .permission-item-description {
     overflow: hidden;
-    color: var(--color-text-3);
-    font-size: 12px;
-    white-space: nowrap;
     text-overflow: ellipsis;
+    font-size: 12px;
+    color: var(--color-text-3);
+    white-space: nowrap;
   }
 
   .permission-item-name {

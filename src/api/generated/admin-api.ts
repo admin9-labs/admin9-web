@@ -127,61 +127,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.dictionary-items.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.dictionary-items.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.dictionary-items.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The dictionary item ID */
-                    dictionaryItem: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateDictionaryItemRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                dictionary_item: components["schemas"]["DictionaryItemResource"] & {
-                                    type: components["schemas"]["DictionaryTypeResource"];
-                                };
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        patch: operations["admin.dictionary-items.update"];
         trace?: never;
     };
     "/api/admin/dictionary-types": {
@@ -211,61 +164,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.dictionary-types.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.dictionary-types.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.dictionary-types.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The dictionary type ID */
-                    dictionaryType: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateDictionaryTypeRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                dictionary_type: components["schemas"]["DictionaryTypeResource"] & {
-                                    items: components["schemas"]["DictionaryItemResource"][];
-                                };
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        patch: operations["admin.dictionary-types.update"];
         trace?: never;
     };
     "/api/admin/file-directories": {
@@ -309,6 +215,10 @@ export interface paths {
         };
         get: operations["admin.files.index"];
         put?: never;
+        /**
+         * Upload a file
+         * @description Omit type. The server detects the file type from the upload and checks allowed_types[] when supplied.
+         */
         post: operations["admin.files.store"];
         delete?: never;
         options?: never;
@@ -324,70 +234,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["admin.files.update"];
+        put?: never;
         post?: never;
         delete: operations["admin.files.destroy"];
         options?: never;
         head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The file ID */
-                    file: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UpdateFileRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: Record<string, never>;
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/admin/files/by-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["admin.files.by-url.update"];
-        post?: never;
-        delete: operations["admin.files.by-url.destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
+        patch: operations["admin.files.update"];
         trace?: never;
     };
     "/api/admin/login-logs": {
@@ -430,12 +282,17 @@ export interface paths {
             cookie?: never;
         };
         get: operations["admin.members.show"];
-        put: operations["admin.members.update"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update member profile fields
+         * @description Do not submit password, password_confirmation, is_active or auth_version here.
+         *     Use the password, status and session operations for those changes.
+         */
+        patch: operations["admin.members.update"];
         trace?: never;
     };
     "/api/admin/members/{member}/invalidate-sessions": {
@@ -513,61 +370,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.menus.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.menus.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.menus.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The menu ID */
-                    menu: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateMenuRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                menu: components["schemas"]["MenuResource"] & {
-                                    children: components["schemas"]["MenuResource"][];
-                                };
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        patch: operations["admin.menus.update"];
         trace?: never;
     };
     "/api/admin/menus/tree": {
@@ -614,59 +424,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.permissions.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.permissions.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.permissions.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The permission ID */
-                    permission: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdatePermissionRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                permission: components["schemas"]["PermissionResource"];
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        patch: operations["admin.permissions.update"];
         trace?: never;
     };
     "/api/admin/roles": {
@@ -696,75 +461,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.roles.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.roles.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.roles.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The role ID */
-                    role: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateRoleRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                role: components["schemas"]["RoleResource"];
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/admin/roles/{role}/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["admin.roles.permissions.update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        patch: operations["admin.roles.update"];
         trace?: never;
     };
     "/api/admin/system-configs": {
@@ -794,60 +498,14 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.system-configs.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.system-configs.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.system-configs.destroy"];
         options?: never;
         head?: never;
         /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The system config ID */
-                    systemConfig: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateSystemConfigRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                system_config: components["schemas"]["SystemConfigResource"];
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                409: components["responses"]["ApiManagedSystemSettingConflictResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        patch: operations["admin.system-configs.update"];
         trace?: never;
     };
     "/api/admin/system-settings": {
@@ -925,61 +583,17 @@ export interface paths {
         };
         /** Display the specified resource */
         get: operations["admin.users.show"];
-        /** Update the specified resource in storage */
-        put: operations["admin.users.update"];
+        put?: never;
         post?: never;
         /** Remove the specified resource from storage */
         delete: operations["admin.users.destroy"];
         options?: never;
         head?: never;
-        /** Update the specified resource in storage */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The user ID */
-                    user: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateUserRequest"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        /** @description Request correlation identifier. Matches the response body request_id. */
-                        "X-Request-Id"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @description Business status code, 0 = success */
-                            code: number;
-                            data: {
-                                user: components["schemas"]["UserResource"] & {
-                                    roles: components["schemas"]["RoleResource"][];
-                                };
-                            };
-                            message: string;
-                            /** @description UUID7 for request tracing */
-                            request_id: string;
-                            /** @description Whether the request was successful */
-                            success: boolean;
-                        };
-                    };
-                };
-                401: components["responses"]["ApiUnauthorizedResponse"];
-                403: components["responses"]["ApiForbiddenResponse"];
-                404: components["responses"]["ApiNotFoundResponse"];
-                413: components["responses"]["ApiContentTooLargeResponse"];
-                422: components["responses"]["ApiValidationErrorResponse"];
-                500: components["responses"]["ApiServerErrorResponse"];
-            };
-        };
+        /**
+         * Update an administrator profile
+         * @description Use the separate password reset operation. Supplying password here returns 422.
+         */
+        patch: operations["admin.users.update"];
         trace?: never;
     };
     "/api/admin/users/{user}/password": {
@@ -1156,12 +770,11 @@ export interface components {
             last_login_at: string | null;
             last_login_ip: string | null;
             mobile: string | null;
-            name: string;
+            name: string | null;
             updated_at: string | null;
         };
         /** MenuResource */
         MenuResource: {
-            children?: components["schemas"]["MenuResource"][];
             code: string;
             component: string | null;
             created_at: string | null;
@@ -1174,12 +787,28 @@ export interface components {
             /** Format: int64 */
             parent_id: number | null;
             path: string | null;
-            permission_ids: number[];
-            permission_names: string[];
-            permissions: components["schemas"]["PermissionResource"][];
+            permissions: {
+                display_name: string | null;
+                /** Format: int64 */
+                id: number;
+                is_active: boolean;
+                name: string;
+            }[];
             sort: number;
             type: string;
             updated_at: string | null;
+        };
+        /** NavigationMenuResource */
+        NavigationMenuResource: {
+            children: components["schemas"]["NavigationMenuResource"][];
+            code: string;
+            component: string | null;
+            icon: string | null;
+            /** Format: int64 */
+            readonly id: number;
+            name: string;
+            path: string | null;
+            type: string;
         };
         /** PermissionResource */
         PermissionResource: {
@@ -1247,7 +876,8 @@ export interface components {
         };
         /** StoreFileRequest */
         StoreFileRequest: {
-            allowed_types?: ("image" | "document" | "video" | "audio" | "other")[];
+            /** @description Send each allowed type as a separate multipart field named allowed_types[]. */
+            "allowed_types[]"?: ("image" | "document" | "video" | "audio" | "other")[];
             directory_id?: number | null;
             /**
              * Format: binary
@@ -1283,7 +913,6 @@ export interface components {
             name: string;
             parent_id?: number | null;
             path?: string | null;
-            /** @description Distinct permission IDs. Duplicate IDs are rejected. */
             permission_ids?: number[];
             sort?: number;
             /** @enum {string} */
@@ -1301,7 +930,7 @@ export interface components {
         /** StoreRoleRequest */
         StoreRoleRequest: {
             name: string;
-            permissions?: string[];
+            permission_ids?: number[];
         };
         /** StoreSystemConfigRequest */
         StoreSystemConfigRequest: {
@@ -1325,13 +954,9 @@ export interface components {
             /** @description 8–255 characters. With bcrypt, the password must not exceed 72 bytes (or a stricter configured byte limit) and must not contain NUL bytes. Other hash drivers retain the character-length limit. */
             password: string;
         };
-        /** SyncRolePermissionsRequest */
-        SyncRolePermissionsRequest: {
-            permissions: string[];
-        };
         /** SyncUserRolesRequest */
         SyncUserRolesRequest: {
-            roles: string[];
+            role_ids: number[];
         };
         /** SystemConfigResource */
         SystemConfigResource: {
@@ -1406,11 +1031,6 @@ export interface components {
             name?: string;
             sort?: number;
         };
-        /** UpdateFileByUrlRequest */
-        UpdateFileByUrlRequest: {
-            directory_id: number | null;
-            url: string;
-        };
         /** UpdateFileRequest */
         UpdateFileRequest: {
             directory_id: number | null;
@@ -1437,7 +1057,6 @@ export interface components {
             name?: string;
             parent_id?: number | null;
             path?: string | null;
-            /** @description Distinct permission IDs. Duplicate IDs are rejected. */
             permission_ids?: number[];
             sort?: number;
             /** @enum {string} */
@@ -1455,7 +1074,7 @@ export interface components {
         /** UpdateRoleRequest */
         UpdateRoleRequest: {
             name?: string;
-            permissions?: string[];
+            permission_ids?: number[];
         };
         /** UpdateSystemConfigRequest */
         UpdateSystemConfigRequest: {
@@ -1491,6 +1110,27 @@ export interface components {
         };
     };
     responses: {
+        /** @description Conflict */
+        ApiConflictResponse: {
+            headers: {
+                /** @description Request correlation identifier. Matches the response body request_id. */
+                "X-Request-Id"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @constant */
+                    code: 409;
+                    data: Record<string, never>;
+                    errors: Record<string, never>;
+                    message: string;
+                    /** Format: uuid */
+                    request_id: string;
+                    /** @enum {boolean} */
+                    success: false;
+                };
+            };
+        };
         /** @description Content Too Large */
         ApiContentTooLargeResponse: {
             headers: {
@@ -1755,14 +1395,12 @@ export interface operations {
         parameters: {
             query?: {
                 causer_id?: number | null;
-                created_at?: string[] | null;
+                /** @description Two inclusive UTC dates (Y-m-d). The start date must be on or before the end date. */
+                "created_at[]"?: string[] | null;
                 event?: string | null;
                 log_name?: string | null;
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
-                /** @description Comma-separated sort fields. Prefix a field with - for descending order. Allowed fields: id, created_at. */
                 sorts?: string | null;
                 subject_id?: number | null;
                 subject_type?: string | null;
@@ -1886,6 +1524,7 @@ export interface operations {
             403: components["responses"]["ApiForbiddenResponse"];
             413: components["responses"]["ApiContentTooLargeResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
+            503: components["responses"]["ApiServiceUnavailableResponse"];
         };
     };
     "admin.auth.me": {
@@ -2015,13 +1654,11 @@ export interface operations {
                 code?: string | null;
                 dictionary_type_id?: number | null;
                 is_active?: boolean | null;
+                /** @description Substring search. Percent signs (%), underscores (_), and backslashes are matched literally. */
                 keyword?: string | null;
                 name?: string | null;
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
-                /** @description Comma-separated sort fields. Prefix a field with - for descending order. Allowed fields: id, name, code, value, sort, created_at, updated_at. */
                 sorts?: string | null;
                 type_code?: string | null;
                 value?: string | null;
@@ -2078,6 +1715,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `DictionaryItemResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2088,10 +1726,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            dictionary_item: components["schemas"]["DictionaryItemResource"] & {
-                                type: components["schemas"]["DictionaryTypeResource"];
-                            };
+                        data: components["schemas"]["DictionaryItemResource"] & {
+                            type: components["schemas"]["DictionaryTypeResource"];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -2120,6 +1756,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `DictionaryItemResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2130,10 +1767,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            dictionary_item: components["schemas"]["DictionaryItemResource"] & {
-                                type: components["schemas"]["DictionaryTypeResource"];
-                            };
+                        data: components["schemas"]["DictionaryItemResource"] & {
+                            type: components["schemas"]["DictionaryTypeResource"];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -2146,53 +1781,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.dictionary-items.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The dictionary item ID */
-                dictionaryItem: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateDictionaryItemRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            dictionary_item: components["schemas"]["DictionaryItemResource"] & {
-                                type: components["schemas"]["DictionaryTypeResource"];
-                            };
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -2233,18 +1821,62 @@ export interface operations {
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
+    "admin.dictionary-items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The dictionary item ID */
+                dictionaryItem: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDictionaryItemRequest"];
+            };
+        };
+        responses: {
+            /** @description `DictionaryItemResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["DictionaryItemResource"] & {
+                            type: components["schemas"]["DictionaryTypeResource"];
+                        };
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
+            422: components["responses"]["ApiValidationErrorResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
     "admin.dictionary-types.index": {
         parameters: {
             query?: {
                 code?: string | null;
                 is_active?: boolean | null;
+                /** @description Substring search. Percent signs (%), underscores (_), and backslashes are matched literally. */
                 keyword?: string | null;
                 name?: string | null;
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
-                /** @description Comma-separated sort fields. Prefix a field with - for descending order. Allowed fields: id, name, code, sort, created_at, updated_at. */
                 sorts?: string | null;
             };
             header?: never;
@@ -2299,6 +1931,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `DictionaryTypeResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2309,10 +1942,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            dictionary_type: components["schemas"]["DictionaryTypeResource"] & {
-                                items: components["schemas"]["DictionaryItemResource"][];
-                            };
+                        data: components["schemas"]["DictionaryTypeResource"] & {
+                            items: components["schemas"]["DictionaryItemResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -2341,6 +1972,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `DictionaryTypeResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2351,10 +1983,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            dictionary_type: components["schemas"]["DictionaryTypeResource"] & {
-                                items: components["schemas"]["DictionaryItemResource"][];
-                            };
+                        data: components["schemas"]["DictionaryTypeResource"] & {
+                            items: components["schemas"]["DictionaryItemResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -2367,53 +1997,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.dictionary-types.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The dictionary type ID */
-                dictionaryType: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateDictionaryTypeRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            dictionary_type: components["schemas"]["DictionaryTypeResource"] & {
-                                items: components["schemas"]["DictionaryItemResource"][];
-                            };
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -2451,6 +2034,52 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
+    "admin.dictionary-types.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The dictionary type ID */
+                dictionaryType: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDictionaryTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description `DictionaryTypeResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["DictionaryTypeResource"] & {
+                            items: components["schemas"]["DictionaryItemResource"][];
+                        };
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
@@ -2502,6 +2131,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `FileDirectoryResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2512,9 +2142,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            directory: components["schemas"]["FileDirectoryResource"];
-                        };
+                        data: components["schemas"]["FileDirectoryResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -2573,14 +2201,10 @@ export interface operations {
             query?: {
                 /** @description Existing directory ID. Cannot be combined with ungrouped. */
                 directory_id?: number;
-                /** @description Page number. */
-                page?: number;
-                per_page?: number;
                 /** @description Substring search. Percent signs (%), underscores (_), and backslashes are matched literally. */
-                search?: string | null;
-                /** @description File type. Cannot be combined with types. */
-                type?: "image" | "document" | "video" | "audio" | "other" | null;
-                /** @description File types. Cannot be combined with type. */
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
                 "types[]"?: ("image" | "document" | "video" | "audio" | "other")[];
                 /** @description Filter ungrouped files. Cannot be combined with directory_id, including when false. */
                 ungrouped?: boolean;
@@ -2637,6 +2261,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `FileResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2647,9 +2272,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            file: components["schemas"]["FileResource"];
-                        };
+                        data: components["schemas"]["FileResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -2660,53 +2283,9 @@ export interface operations {
             };
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
             413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             429: components["responses"]["ApiRateLimitResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.files.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The file ID */
-                file: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateFileRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: Record<string, never>;
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -2748,16 +2327,19 @@ export interface operations {
             503: components["responses"]["ApiFileDeleteFailedResponse"];
         };
     };
-    "admin.files.by-url.update": {
+    "admin.files.update": {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description The file ID */
+                file: number;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateFileByUrlRequest"];
+                "application/json": components["schemas"]["UpdateFileRequest"];
             };
         };
         responses: {
@@ -2783,62 +2365,24 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
             413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.files.by-url.destroy": {
-        parameters: {
-            query: {
-                url: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: Record<string, never>;
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-            503: components["responses"]["ApiFileDeleteFailedResponse"];
         };
     };
     "admin.login-logs.index": {
         parameters: {
             query?: {
                 account?: string | null;
-                created_at?: string[] | null;
+                /** @description Two inclusive UTC dates (Y-m-d). The start date must be on or before the end date. */
+                "created_at[]"?: string[] | null;
                 event?: string | null;
                 guard?: string | null;
+                /** @description A valid IPv4 or IPv6 address. */
                 ip_address?: string | null;
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
-                /** @description Comma-separated sort fields. Prefix a field with - for descending order. Allowed fields: id, created_at. */
                 sorts?: string | null;
                 subject_id?: number | null;
                 successful?: boolean | null;
@@ -2886,11 +2430,10 @@ export interface operations {
         parameters: {
             query?: {
                 is_active?: boolean;
-                /** @description Page number. */
-                page?: number;
-                per_page?: number;
                 /** @description Substring search. Percent signs (%), underscores (_), and backslashes are matched literally. */
-                search?: string | null;
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -2944,6 +2487,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2954,9 +2498,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -2984,6 +2526,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -2994,9 +2537,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3027,6 +2568,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3037,9 +2579,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3068,6 +2608,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3078,9 +2619,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3113,6 +2652,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3123,9 +2663,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3158,6 +2696,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3168,9 +2707,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            member: components["schemas"]["MemberResource"];
-                        };
+                        data: components["schemas"]["MemberResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3234,6 +2771,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MenuResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3244,11 +2782,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            menu: components["schemas"]["MenuResource"] & {
-                                children: components["schemas"]["MenuResource"][];
-                            };
-                        };
+                        data: components["schemas"]["MenuResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3276,6 +2810,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MenuResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3286,11 +2821,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            menu: components["schemas"]["MenuResource"] & {
-                                children: components["schemas"]["MenuResource"][];
-                            };
-                        };
+                        data: components["schemas"]["MenuResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3302,53 +2833,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.menus.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The menu ID */
-                menu: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateMenuRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            menu: components["schemas"]["MenuResource"] & {
-                                children: components["schemas"]["MenuResource"][];
-                            };
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -3386,6 +2870,50 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
+    "admin.menus.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The menu ID */
+                menu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateMenuRequest"];
+            };
+        };
+        responses: {
+            /** @description `MenuResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["MenuResource"];
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
@@ -3399,7 +2927,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `MenuResourceCollection` */
+            /** @description `NavigationMenuResourceCollection` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3410,7 +2938,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: components["schemas"]["MenuResource"][];
+                        data: components["schemas"]["NavigationMenuResource"][];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3471,6 +2999,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `PermissionResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3481,9 +3010,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            permission: components["schemas"]["PermissionResource"];
-                        };
+                        data: components["schemas"]["PermissionResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3511,6 +3038,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `PermissionResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3521,9 +3049,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            permission: components["schemas"]["PermissionResource"];
-                        };
+                        data: components["schemas"]["PermissionResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3535,51 +3061,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.permissions.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The permission ID */
-                permission: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdatePermissionRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            permission: components["schemas"]["PermissionResource"];
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -3617,6 +3098,50 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
+    "admin.permissions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The permission ID */
+                permission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdatePermissionRequest"];
+            };
+        };
+        responses: {
+            /** @description `PermissionResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["PermissionResource"];
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
@@ -3670,6 +3195,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `RoleResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3680,8 +3206,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            role: components["schemas"]["RoleResource"];
+                        data: components["schemas"]["RoleResource"] & {
+                            permissions: components["schemas"]["PermissionResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -3710,6 +3236,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `RoleResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3720,10 +3247,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            role: components["schemas"]["RoleResource"] & {
-                                permissions: components["schemas"]["PermissionResource"][];
-                            };
+                        data: components["schemas"]["RoleResource"] & {
+                            permissions: components["schemas"]["PermissionResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -3736,51 +3261,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.roles.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The role ID */
-                role: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateRoleRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            role: components["schemas"]["RoleResource"];
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -3818,11 +3298,11 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
+            409: components["responses"]["ApiConflictResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
-    "admin.roles.permissions.update": {
+    "admin.roles.update": {
         parameters: {
             query?: never;
             header?: never;
@@ -3832,12 +3312,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["SyncRolePermissionsRequest"];
+                "application/json": components["schemas"]["UpdateRoleRequest"];
             };
         };
         responses: {
+            /** @description `RoleResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3848,8 +3329,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            role: components["schemas"]["RoleResource"];
+                        data: components["schemas"]["RoleResource"] & {
+                            permissions: components["schemas"]["PermissionResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -3862,6 +3343,7 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
             413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
@@ -3874,13 +3356,11 @@ export interface operations {
                 is_active?: boolean | null;
                 is_public?: boolean | null;
                 key?: string | null;
+                /** @description Substring search. Percent signs (%), underscores (_), and backslashes are matched literally. */
                 keyword?: string | null;
                 name?: string | null;
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
-                /** @description Comma-separated sort fields. Prefix a field with - for descending order. Allowed fields: id, name, key, type, config_group, sort, created_at, updated_at. */
                 sorts?: string | null;
                 type?: string | null;
             };
@@ -3936,6 +3416,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `SystemConfigResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3946,9 +3427,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            system_config: components["schemas"]["SystemConfigResource"];
-                        };
+                        data: components["schemas"]["SystemConfigResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -3977,6 +3456,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `SystemConfigResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -3987,9 +3467,7 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            system_config: components["schemas"]["SystemConfigResource"];
-                        };
+                        data: components["schemas"]["SystemConfigResource"];
                         message: string;
                         /** @description UUID7 for request tracing */
                         request_id: string;
@@ -4001,52 +3479,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.system-configs.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The system config ID */
-                systemConfig: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateSystemConfigRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            system_config: components["schemas"]["SystemConfigResource"];
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            409: components["responses"]["ApiManagedSystemSettingConflictResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -4085,6 +3517,51 @@ export interface operations {
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
             409: components["responses"]["ApiManagedSystemSettingConflictResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
+    "admin.system-configs.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The system config ID */
+                systemConfig: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateSystemConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description `SystemConfigResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["SystemConfigResource"];
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiManagedSystemSettingConflictResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
+            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -4205,9 +3682,7 @@ export interface operations {
     "admin.users.index": {
         parameters: {
             query?: {
-                /** @description Page number. */
                 page?: number;
-                /** @description Items per page. */
                 page_size?: number;
             };
             header?: never;
@@ -4247,6 +3722,7 @@ export interface operations {
             };
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
+            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -4263,6 +3739,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -4273,10 +3750,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            user: components["schemas"]["UserResource"] & {
-                                roles: components["schemas"]["RoleResource"][];
-                            };
+                        data: components["schemas"]["UserResource"] & {
+                            roles: components["schemas"]["RoleResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -4305,6 +3780,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -4315,10 +3791,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            user: components["schemas"]["UserResource"] & {
-                                roles: components["schemas"]["RoleResource"][];
-                            };
+                        data: components["schemas"]["UserResource"] & {
+                            roles: components["schemas"]["RoleResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -4331,53 +3805,6 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
-            500: components["responses"]["ApiServerErrorResponse"];
-        };
-    };
-    "admin.users.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The user ID */
-                user: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description Request correlation identifier. Matches the response body request_id. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Business status code, 0 = success */
-                        code: number;
-                        data: {
-                            user: components["schemas"]["UserResource"] & {
-                                roles: components["schemas"]["RoleResource"][];
-                            };
-                        };
-                        message: string;
-                        /** @description UUID7 for request tracing */
-                        request_id: string;
-                        /** @description Whether the request was successful */
-                        success: boolean;
-                    };
-                };
-            };
-            401: components["responses"]["ApiUnauthorizedResponse"];
-            403: components["responses"]["ApiForbiddenResponse"];
-            404: components["responses"]["ApiNotFoundResponse"];
-            413: components["responses"]["ApiContentTooLargeResponse"];
-            422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
     };
@@ -4415,6 +3842,54 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
+            422: components["responses"]["ApiValidationErrorResponse"];
+            500: components["responses"]["ApiServerErrorResponse"];
+        };
+    };
+    "admin.users.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    /** @description Request correlation identifier. Matches the response body request_id. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Business status code, 0 = success */
+                        code: number;
+                        data: components["schemas"]["UserResource"] & {
+                            roles: components["schemas"]["RoleResource"][];
+                        };
+                        message: string;
+                        /** @description UUID7 for request tracing */
+                        request_id: string;
+                        /** @description Whether the request was successful */
+                        success: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["ApiUnauthorizedResponse"];
+            403: components["responses"]["ApiForbiddenResponse"];
+            404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
+            413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];
         };
@@ -4478,6 +3953,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     /** @description Request correlation identifier. Matches the response body request_id. */
@@ -4488,10 +3964,8 @@ export interface operations {
                     "application/json": {
                         /** @description Business status code, 0 = success */
                         code: number;
-                        data: {
-                            user: components["schemas"]["UserResource"] & {
-                                roles: components["schemas"]["RoleResource"][];
-                            };
+                        data: components["schemas"]["UserResource"] & {
+                            roles: components["schemas"]["RoleResource"][];
                         };
                         message: string;
                         /** @description UUID7 for request tracing */
@@ -4504,6 +3978,7 @@ export interface operations {
             401: components["responses"]["ApiUnauthorizedResponse"];
             403: components["responses"]["ApiForbiddenResponse"];
             404: components["responses"]["ApiNotFoundResponse"];
+            409: components["responses"]["ApiConflictResponse"];
             413: components["responses"]["ApiContentTooLargeResponse"];
             422: components["responses"]["ApiValidationErrorResponse"];
             500: components["responses"]["ApiServerErrorResponse"];

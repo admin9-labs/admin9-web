@@ -4,15 +4,24 @@
     :title="$t('system.user.rolesModal.title')"
     :ok-loading="submitLoading"
     :mask-closable="!submitLoading"
+    :esc-to-close="!submitLoading"
+    :closable="!submitLoading"
+    :cancel-button-props="{ disabled: submitLoading }"
     unmount-on-close
     @before-ok="onSave"
+    @before-cancel="onBeforeCancel"
     @close="onReset"
   >
     <a-spin :loading="detailLoading" class="form-spin">
-      <a-form ref="formRef" :model="formData" layout="vertical">
-        <a-form-item :label="$t('system.user.rolesModal.roles')" field="roles">
-          <a-select v-model="formData.roles" :placeholder="$t('system.user.rolesModal.roles.placeholder')" allow-clear multiple>
-            <a-option v-for="role in roleOptions" :key="role.id" :value="role.name">
+      <a-form ref="formRef" :model="formData" :disabled="detailLoading || submitLoading" layout="vertical">
+        <a-form-item :label="$t('system.user.rolesModal.roles')" field="role_ids">
+          <a-select
+            v-model="formData.role_ids"
+            :placeholder="$t('system.user.rolesModal.roles.placeholder')"
+            allow-clear
+            multiple
+          >
+            <a-option v-for="role in roleOptions" :key="role.id" :value="role.id">
               {{ role.name }}
             </a-option>
           </a-select>
@@ -28,7 +37,8 @@
   import { useI18n } from 'vue-i18n';
   import { useVisible } from '@/hooks';
   import { queryRoleList, type RoleRecord } from '@/api/system/role';
-  import { queryUserDetail, syncUserRoles } from '@/api/system/user';
+  import { queryUserDetail } from '@/api/system/user';
+  import { saveUserRolesIfChanged } from '@/utils/role';
   import { isCurrentEditorRequest } from '@/utils/async-editor';
 
   const emit = defineEmits<{ success: [userId: number] }>();
@@ -41,14 +51,16 @@
   const reservedRoleNames = new Set(['super-admin', 'system-admin']);
   const detailLoading = ref(false);
   const submitLoading = ref(false);
-  const formData = reactive({ roles: [] as string[] });
+  const formData = reactive({ role_ids: [] as number[] });
+  let originalRoleIds: Set<number> | undefined;
   let editorGeneration = 0;
 
   const onReset = () => {
     editorGeneration += 1;
     editingId.value = undefined;
+    originalRoleIds = undefined;
     roleOptions.value = [];
-    formData.roles = [];
+    formData.role_ids = [];
     detailLoading.value = false;
     submitLoading.value = false;
     formRef.value?.resetFields();
@@ -64,7 +76,8 @@
       const [userRes, roleRes] = await Promise.all([queryUserDetail(userId), queryRoleList()]);
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return;
       roleOptions.value = allowReservedRoles ? roleRes.data : roleRes.data.filter((role) => !reservedRoleNames.has(role.name));
-      formData.roles = (userRes.data.user.roles ?? []).map((role) => role.name);
+      formData.role_ids = userRes.data.roles.map((role) => role.id);
+      originalRoleIds = new Set(formData.role_ids);
     } catch {
       if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setVisible(false);
     } finally {
@@ -72,20 +85,22 @@
     }
   };
 
+  const onBeforeCancel = () => !submitLoading.value;
   const onSave = async (done: (closed: boolean) => void) => {
     const request = { generation: editorGeneration, target: editingId.value };
-    if (detailLoading.value || request.target === undefined) {
+    if (submitLoading.value || detailLoading.value || request.target === undefined || !originalRoleIds) {
       done(false);
       return false;
     }
 
     submitLoading.value = true;
-    const roles = [...formData.roles];
     try {
-      await syncUserRoles(request.target, { roles });
+      const changed = await saveUserRolesIfChanged(request.target, originalRoleIds, formData.role_ids);
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
-      Message.success(t('system.user.rolesModal.success'));
-      emit('success', request.target);
+      if (changed) {
+        Message.success(t('system.user.rolesModal.success'));
+        emit('success', request.target);
+      }
       done(true);
       return true;
     } catch {

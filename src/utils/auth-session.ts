@@ -54,13 +54,19 @@ export function identityLoadFailureDecision(
   return 'unavailable';
 }
 
-export async function completeLogoutAttempt(remoteLogout: () => Promise<unknown>, clearLocalSession: () => boolean) {
+export async function completeLogoutAttempt(
+  remoteLogout: () => Promise<unknown>,
+  clearRequestedSession: () => boolean,
+  clearLoginGeneration: () => boolean
+) {
   try {
     await remoteLogout();
-  } catch {
-    // Local session cleanup remains authoritative when the remote token is already invalid.
+  } catch (error) {
+    return clearLoginGeneration() ? { confirmed: false, error } : null;
   }
-  return clearLocalSession();
+  if (clearRequestedSession()) return { confirmed: true };
+  // Logout confirmed only the old token if a refresh completed in flight.
+  return clearLoginGeneration() ? { confirmed: false } : null;
 }
 
 const NON_REPLAYABLE_AUTH_PATHS = new Set(['/auth/login', '/auth/refresh', '/auth/logout']);

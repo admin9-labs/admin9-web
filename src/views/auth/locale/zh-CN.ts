@@ -1,4 +1,6 @@
 export default {
+  'logout.success': '登出成功',
+  'logout.localOnly': '已在本地退出，未能确认服务器注销。{detail}',
   'login.identityUnavailable': '暂时无法加载当前账号信息，请重试',
   'login.form.title': '登录',
   'login.form.userName.errMsg': '用户名不能为空',

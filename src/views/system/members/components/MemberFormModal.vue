@@ -22,7 +22,7 @@
           <a-input v-model="formData.email" :max-length="255" />
         </a-form-item>
         <a-form-item :label="$t('system.member.form.mobile')" field="mobile">
-          <a-input v-model="formData.mobile" :max-length="255" />
+          <a-input v-model="formData.mobile" :max-length="32" />
         </a-form-item>
         <template v-if="!isEdit">
           <a-form-item :label="$t('system.member.form.password')" field="password">
@@ -45,7 +45,8 @@
   import { Message, type FormInstance } from '@arco-design/web-vue';
   import { useI18n } from 'vue-i18n';
   import { useVisible } from '@/hooks';
-  import { createMember, queryMemberDetail, updateMember, type MemberCreateData } from '@/api/system/member';
+  import { createMember, queryMemberDetail, updateMember, type MemberRecord, type MemberUpdateData } from '@/api/system/member';
+  import { apiFieldErrors } from '@/utils/api-error';
 
   defineOptions({ name: 'MemberFormModal' });
 
@@ -54,6 +55,7 @@
   const { visible, setVisible } = useVisible(false);
   const formRef = ref<FormInstance>();
   const editingId = ref<number>();
+  const original = ref<MemberRecord>();
   const detailLoading = ref(false);
   const submitLoading = ref(false);
   const sessionGeneration = ref(0);
@@ -94,17 +96,18 @@
     }
     callback();
   };
-  const formRules = {
-    name: [{ required: true, message: t('system.member.form.name') }],
+  const formRules = computed(() => ({
+    name: [{ required: original.value?.name !== null, message: t('system.member.form.name') }],
     email: [{ validator: validateIdentifier }, { type: 'email' as const, message: t('system.member.form.email.invalid') }],
     mobile: [{ validator: validateIdentifier }],
     password: [{ validator: validatePassword }],
     password_confirmation: [{ validator: validatePasswordConfirmation }],
-  };
+  }));
 
   const onReset = () => {
     sessionGeneration.value += 1;
     editingId.value = undefined;
+    original.value = undefined;
     detailLoading.value = false;
     submitLoading.value = false;
     Object.assign(formData, getDefaultForm());
@@ -123,8 +126,9 @@
     try {
       const res = await queryMemberDetail(memberId);
       if (requestGeneration !== sessionGeneration.value || editingId.value !== memberId) return;
-      const { member } = res.data;
-      formData.name = member.name;
+      const member = res.data;
+      original.value = member;
+      formData.name = member.name ?? '';
       formData.email = member.email ?? '';
       formData.mobile = member.mobile ?? '';
     } catch {
@@ -149,33 +153,37 @@
       done(false);
       return false;
     }
-    const identity = {
-      name: formData.name.trim(),
-      email: normalizeIdentifier(formData.email),
-      mobile: normalizeIdentifier(formData.mobile),
-    };
-    const createData = {
-      ...identity,
-      password: formData.password,
-      password_confirmation: formData.password_confirmation,
-      is_active: formData.is_active,
-    } as MemberCreateData;
+    const name = formData.name.trim();
+    const email = normalizeIdentifier(formData.email);
+    const mobile = normalizeIdentifier(formData.mobile);
     submitLoading.value = true;
     try {
       if (targetMemberId !== undefined) {
-        await updateMember(targetMemberId, identity);
+        const changes: MemberUpdateData = {};
+        if (name !== (original.value?.name ?? '')) changes.name = name;
+        if (email !== original.value?.email) changes.email = email;
+        if (mobile !== original.value?.mobile) changes.mobile = mobile;
+        await updateMember(targetMemberId, changes);
         if (!isCurrentSession(requestGeneration, targetMemberId)) return false;
         Message.success(t('system.member.form.updateSuccess'));
       } else {
-        await createMember(createData);
+        await createMember({
+          name,
+          ...(email ? { email, mobile } : { mobile: formData.mobile.trim() }),
+          password: formData.password,
+          password_confirmation: formData.password_confirmation,
+          is_active: formData.is_active,
+        });
         if (!isCurrentSession(requestGeneration, targetMemberId)) return false;
         Message.success(t('system.member.form.createSuccess'));
       }
       emit('success', targetMemberId);
       done(true);
       return true;
-    } catch {
+    } catch (error) {
       if (!isCurrentSession(requestGeneration, targetMemberId)) return false;
+      const fields = apiFieldErrors(error, Object.keys(formData));
+      if (Object.keys(fields).length) formRef.value?.setFields(fields);
       done(false);
       return false;
     } finally {

@@ -99,7 +99,11 @@ const useUserStore = defineStore('user', {
     },
     async logout() {
       const requestSession = getSessionSnapshot();
-      return completeLogoutAttempt(userLogout, () => this.logoutCallBack(requestSession));
+      return completeLogoutAttempt(
+        userLogout,
+        () => this.logoutCallBack(requestSession),
+        () => this.logoutSessionGeneration(requestSession.generation)
+      );
     },
   },
 });

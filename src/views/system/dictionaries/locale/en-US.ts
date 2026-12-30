@@ -19,6 +19,7 @@ export default {
   'system.dict.validation.itemName': 'Enter a dictionary item name of up to 100 characters',
   'system.dict.validation.itemCodeRequired': 'Enter a dictionary item code',
   'system.dict.validation.itemMeta': 'Metadata must be a valid JSON object or array',
+  'system.dict.validation.itemMetaNumber': 'Number outside the safe range. Use double quotes to save it as a string.',
   'system.dict.validation.codeFormat':
     'Code must start with a lowercase letter and contain only lowercase letters, numbers, dots, hyphens, or underscores',
   'system.dict.editModal.titleCreate': 'Create Dictionary Type',
@@ -48,6 +49,8 @@ export default {
   'system.dict.editItemModal.description': 'Description',
   'system.dict.editItemModal.description.placeholder': 'Describe this dictionary item',
   'system.dict.editItemModal.meta': 'Metadata',
+  'system.dict.editItemModal.metaPrecision':
+    'Some numbers may appear rounded. Verify the original values before editing, or leave this field unchanged to preserve them.',
   'system.dict.editItemModal.meta.placeholder': 'Enter a JSON object or array',
   'system.dict.editItemModal.sort': 'Sort',
   'system.dict.editItemModal.isActive': 'Enabled',

@@ -1,4 +1,5 @@
 export default {
+  'system.menu.navigationLoadFailed': '导航菜单更新失败，请刷新重试。',
   'menu.system.menu': '菜单管理',
   'system.menu.columns.type': '类型',
   'system.menu.columns.name': '管理名称 / 编码',

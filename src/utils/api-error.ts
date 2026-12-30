@@ -80,6 +80,16 @@ export class ApiError extends Error {
   }
 }
 
+export function apiFieldErrors(error: unknown, fields: string[]) {
+  const result: Record<string, { status: 'error'; message: string }> = {};
+  if (!(error instanceof ApiError) || error.status !== 422) return result;
+  fields.forEach((field) => {
+    const message = error.errors?.[field]?.[0];
+    if (message) result[field] = { status: 'error', message };
+  });
+  return result;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

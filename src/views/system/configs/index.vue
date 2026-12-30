@@ -146,6 +146,7 @@
   import { useI18n } from 'vue-i18n';
   import { useSystemSettingsStore } from '@/store';
   import usePermission from '@/hooks/permission';
+  import { isLogin } from '@/utils/auth';
   import {
     mapSystemSettings,
     queryAdminSystemSettings,
@@ -307,7 +308,11 @@
     event.returnValue = '';
   };
 
-  onBeforeRouteLeave(() => !hasUnsavedChanges.value || confirmDiscard());
+  onBeforeRouteLeave((to) => {
+    // Once the session has ended, cancelling the redirect cannot restore the editor.
+    if (to.name === 'login' && !isLogin()) return true;
+    return !hasUnsavedChanges.value || confirmDiscard();
+  });
   onMounted(() => {
     window.addEventListener('beforeunload', handleBeforeUnload);
     loadSettings();

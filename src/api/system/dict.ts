@@ -2,33 +2,14 @@ import { adminApi } from '@/api/client';
 import type { components, operations } from '@/api/generated/admin-api';
 import type { ApiOperationResponse } from '@/api/openapi';
 
-export type DictTypeReference = components['schemas']['DictionaryTypeResource'];
 export type DictItemRecord = components['schemas']['DictionaryItemResource'];
 export type DictTypeRecord = components['schemas']['DictionaryTypeResource'];
 
-type DictTypeQuery = NonNullable<operations['admin.dictionary-types.index']['parameters']['query']>;
-type DictItemQuery = NonNullable<operations['admin.dictionary-items.index']['parameters']['query']>;
-
-export interface DictTypeListParams extends Omit<DictTypeQuery, 'is_active' | 'sort' | 'page' | 'page_size'> {
-  is_active?: boolean;
-  sorts?: string;
-  current?: number;
-  pageSize?: number;
-}
-
+export type DictTypeListParams = NonNullable<operations['admin.dictionary-types.index']['parameters']['query']>;
 export type DictTypeCreateData = components['schemas']['StoreDictionaryTypeRequest'];
 export type DictTypeUpdateData = components['schemas']['UpdateDictionaryTypeRequest'];
 
-export interface DictItemListParams
-  extends Omit<DictItemQuery, 'dictionary_type_id' | 'type_code:type$code' | 'is_active' | 'sort' | 'page' | 'page_size'> {
-  dictionary_type_id?: number;
-  type_code?: string;
-  is_active?: boolean;
-  sorts?: string;
-  current?: number;
-  pageSize?: number;
-}
-
+export type DictItemListParams = NonNullable<operations['admin.dictionary-items.index']['parameters']['query']>;
 export type DictItemCreateData = components['schemas']['StoreDictionaryItemRequest'];
 export type DictItemUpdateData = components['schemas']['UpdateDictionaryItemRequest'];
 
@@ -56,7 +37,7 @@ export function createDictType(data: DictTypeCreateData) {
 }
 
 export function updateDictType(id: number, data: DictTypeUpdateData) {
-  return adminApi.put<unknown, DictTypeUpdateResponse>(`/dictionary-types/${id}`, data);
+  return adminApi.patch<unknown, DictTypeUpdateResponse>(`/dictionary-types/${id}`, data);
 }
 
 export function deleteDictType(id: number) {
@@ -76,7 +57,7 @@ export function createDictItem(data: DictItemCreateData) {
 }
 
 export function updateDictItem(id: number, data: DictItemUpdateData) {
-  return adminApi.put<unknown, DictItemUpdateResponse>(`/dictionary-items/${id}`, data);
+  return adminApi.patch<unknown, DictItemUpdateResponse>(`/dictionary-items/${id}`, data);
 }
 
 export function deleteDictItem(id: number) {

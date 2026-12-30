@@ -15,20 +15,11 @@ import { isSupportedMenuIconInput, resolveMenuIcon } from '../src/utils/menu-ico
 function menu(overrides: Pick<AdminMenu, 'code' | 'type'> & Partial<AdminMenu>): AdminMenu {
   return {
     id: 1,
-    parent_id: null,
     name: overrides.code,
     path: null,
     component: null,
     icon: null,
-    permission_ids: [],
-    permission_names: [],
-    permissions: [],
-    sort: 0,
-    is_visible: true,
-    is_active: true,
     children: [],
-    created_at: null,
-    updated_at: null,
     ...overrides,
   };
 }
@@ -137,7 +128,7 @@ test('server menu order and access filtering are preserved', () => {
       children: [
         menu({ code: 'system.permissions', type: 'page' }),
         menu({ code: 'system.roles', type: 'page' }),
-        menu({ code: 'system.users', type: 'page', is_visible: false }),
+        menu({ code: 'system.users', type: 'button' }),
       ],
     }),
   ];
@@ -184,7 +175,6 @@ test('backend children rebuild the display tree while static route execution met
           type: 'page',
           path: '/backend-role',
           component: 'backend/role',
-          permission_names: ['backend.permission'],
           icon: null,
         }),
       ],
@@ -277,6 +267,13 @@ test('menu editor payload clears button route fields and omits unavailable permi
   assert.deepEqual(buildMenuMutationPayload(values, true).permission_ids, [1, 2]);
   assert.equal(buildMenuMutationPayload({ ...values, type: 'page', icon: '   ' }, true).icon, null);
 
+  assert.equal(Object.hasOwn(buildMenuMutationPayload(values, true, values), 'permission_ids'), false);
+  assert.deepEqual(buildMenuMutationPayload({ ...values, permission_ids: [] }, true, values).permission_ids, []);
+  assert.equal(
+    Object.hasOwn(buildMenuMutationPayload({ ...values, permission_ids: [] }, false, values), 'permission_ids'),
+    false
+  );
+
   const historicalValues = {
     ...values,
     parent_id: null,
@@ -287,6 +284,7 @@ test('menu editor payload clears button route fields and omits unavailable permi
     parent_id: null,
     type: 'page',
     icon: 'LegacyIcon',
+    permission_ids: [1, 2],
   });
   assert.equal(Object.hasOwn(unchangedHistoricalPayload, 'parent_id'), false);
   assert.equal(Object.hasOwn(unchangedHistoricalPayload, 'type'), false);
@@ -309,4 +307,15 @@ test('unchanged historical route identity can save unrelated edits while new ide
   assert.equal(shouldValidateMenuRouteRegistration({ code: 'custom.page', type: 'page' }, 'custom.page', 'page'), false);
   assert.equal(shouldValidateMenuRouteRegistration({ code: 'custom.page', type: 'page' }, 'custom.renamed', 'page'), true);
   assert.equal(shouldValidateMenuRouteRegistration({ code: 'system.roles', type: 'page' }, 'system.roles', 'button'), true);
+});
+
+test('v1 navigation codes resolve to registered local pages in server order', () => {
+  const pages = ['SystemMember', 'SystemFiles', 'SystemConfig'];
+  const routes = [{ name: 'system', children: pages.map((name) => ({ name })) }] as unknown as RouteRecordNormalized[];
+  const children = ['system.members', 'system.files', 'system.settings'].map((code) => menu({ type: 'page', code }));
+  const tree = filterLocalAdminMenus(routes, [menu({ code: 'system', type: 'directory', children })]);
+  assert.deepEqual(
+    tree[0].children.map((page) => page.name),
+    pages
+  );
 });

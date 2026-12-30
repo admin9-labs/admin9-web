@@ -9,16 +9,13 @@ import type {
 import {
   createFileDirectory,
   deleteFile,
-  deleteFileByUrl,
   queryFileDirectories,
   queryFileList,
   updateFileDirectory,
-  updateFileDirectoryByUrl,
   uploadFile,
   type FileRecord,
   type FileType,
 } from '@/api/system/files';
-import { fileReferenceUrl } from '@/utils/file-reference';
 
 export const BACKEND_FILE_TYPES: readonly FileType[] = ['image', 'document', 'video', 'audio', 'other'];
 const ALLOWED_EXTENSIONS: Record<FileType, readonly string[]> = {
@@ -60,7 +57,7 @@ export function toFileItem(file: FileRecord): FileItem {
 
 function fileId(id: string) {
   const parsed = Number(id);
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new Error('Invalid file ID');
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || String(parsed) !== id) throw new Error('Invalid file ID');
   return parsed;
 }
 
@@ -121,7 +118,7 @@ const fileService: FilePickerAdapter = {
   },
   async createGroup(options) {
     const response = await createFileDirectory({ name: options.name, parent_id: directoryId(options.parentId) ?? null });
-    const { directory } = response.data;
+    const directory = response.data;
     return {
       id: String(directory.id),
       name: directory.name,
@@ -130,10 +127,7 @@ const fileService: FilePickerAdapter = {
   },
   async moveFiles(options) {
     const directory = { directory_id: directoryId(options.groupId) ?? null };
-    return performFileOperations(options.ids, (id) => {
-      const url = fileReferenceUrl(id);
-      return url === undefined ? updateFileDirectory(fileId(id), directory) : updateFileDirectoryByUrl({ ...directory, url });
-    });
+    return performFileOperations(options.ids, (id) => updateFileDirectory(fileId(id), directory));
   },
   async list(params: FileListParams): Promise<FileListResult> {
     const fileTypes = params.fileTypes && [
@@ -144,10 +138,9 @@ const fileService: FilePickerAdapter = {
     }
     const response = await queryFileList({
       page: params.page,
-      per_page: params.pageSize,
-      search: params.keyword || undefined,
-      type: params.fileType,
-      types: params.fileType ? undefined : fileTypes,
+      page_size: params.pageSize,
+      keyword: params.keyword || undefined,
+      types: params.fileType ? [params.fileType] : fileTypes,
       directory_id: directoryId(params.groupId),
       ungrouped: params.groupId === null || undefined,
     });
@@ -169,13 +162,9 @@ const fileService: FilePickerAdapter = {
       onProgress: options.onProgress,
       signal: options.signal,
     });
-    return toFileItem(response.data.file);
+    return toFileItem(response.data);
   },
-  deleteFiles: (ids) =>
-    performFileOperations(ids, (id) => {
-      const url = fileReferenceUrl(id);
-      return url === undefined ? deleteFile(fileId(id)) : deleteFileByUrl({ url });
-    }),
+  deleteFiles: (ids) => removeFiles(ids),
 };
 
 export default fileService;

@@ -75,7 +75,7 @@
                 </a-button>
               </a-tooltip>
             </span>
-            <span v-permission="['system.user.update']">
+            <span v-if="canResetPassword">
               <a-tooltip :content="resetPasswordActionTooltip(record)">
                 <a-button
                   :aria-label="$t('system.user.action.resetPassword')"
@@ -148,6 +148,7 @@
   const editModalRef = ref<InstanceType<typeof EditUserModal>>();
   const assignRolesModalRef = ref<InstanceType<typeof AssignRolesModal>>();
   const resetPasswordModalRef = ref<InstanceType<typeof ResetPasswordModal>>();
+  const canResetPassword = computed(() => hasPermission('system.user.reset-password'));
   const canAssignRoles = computed(() => hasPermission('system.user.assign-role'));
   const canViewRoleCatalog = computed(() => hasPermission('system.role.view'));
   const isSuperAdmin = computed(() => userStore.roles.includes('super-admin'));
@@ -230,7 +231,7 @@
     setStatusUpdating(record.id, true);
     try {
       const res = await updateUser(record.id, { is_active: isActive });
-      Object.assign(record, res.data.user);
+      Object.assign(record, res.data);
       Message.success(t('system.user.status.updateSuccess'));
     } finally {
       setStatusUpdating(record.id, false);
@@ -252,7 +253,7 @@
   };
 
   const handleResetPassword = (record: UserRecord) => {
-    if (isCurrentUser(record) || isProtectedTarget(record)) return;
+    if (!canResetPassword.value || isCurrentUser(record) || isProtectedTarget(record)) return;
     resetPasswordModalRef.value?.onEdit(record);
   };
 

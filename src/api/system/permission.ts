@@ -24,7 +24,7 @@ export function createPermission(data: PermissionCreateData) {
 }
 
 export function updatePermission(permissionId: number, data: PermissionUpdateData) {
-  return adminApi.put<unknown, PermissionUpdateResponse>(`/permissions/${permissionId}`, data);
+  return adminApi.patch<unknown, PermissionUpdateResponse>(`/permissions/${permissionId}`, data);
 }
 
 export function deletePermission(permissionId: number) {

@@ -1,7 +1,13 @@
 <template>
   <div class="page-container">
     <Grid>
-      <GridToolbar @refresh="fetchData">
+      <a-alert v-if="appStore.menuFromServer && appStore.serverMenuStatus === 'error'" type="warning">
+        {{ $t('system.menu.navigationLoadFailed') }}
+        <template #action>
+          <a-button size="small" @click="refreshMenus">{{ $t('common.action.refresh') }}</a-button>
+        </template>
+      </a-alert>
+      <GridToolbar @refresh="refreshMenus">
         <template #prepend>
           <a-tooltip v-if="canCreateMenu" :content="$t('common.action.create')">
             <a-button type="primary" @click="handleCreate">
@@ -53,11 +59,11 @@
           </a-tag>
         </template>
         <template #configuration="{ record }">
-          <div v-if="record.component || record.permission_names.length" class="menu-configuration">
+          <div v-if="record.component || record.permissions.length" class="menu-configuration">
             <span v-if="record.component" class="menu-component">{{ record.component }}</span>
-            <div v-if="record.permission_names.length" class="menu-permissions">
-              <code v-for="permissionName in record.permission_names" :key="permissionName" class="menu-code">
-                {{ permissionName }}
+            <div v-if="record.permissions.length" class="menu-permissions">
+              <code v-for="permission in record.permissions" :key="permission.id" class="menu-code">
+                {{ permission.name }}
               </code>
             </div>
           </div>
@@ -112,7 +118,7 @@
   import usePermission from '@/hooks/permission';
   import { useAppStore } from '@/store';
   import { resolveMenuIcon } from '@/utils/menu-icons';
-  import { queryMenuList, deleteMenu, type MenuRecord } from '@/api/system/menu';
+  import { queryMenuList, deleteMenu, type MenuRecord, type MenuResource } from '@/api/system/menu';
   import EditMenuModal from './components/EditMenuModal.vue';
 
   defineOptions({ name: 'SystemMenu' });
@@ -135,11 +141,13 @@
     return t('system.menu.delete.title');
   };
 
-  const buildMenuTree = (catalog: MenuRecord[]): MenuRecord[] => {
+  const buildMenuTree = (catalog: MenuResource[]): MenuRecord[] => {
     const recordsById = new Map<number, MenuRecord>();
 
     catalog.forEach((record) => {
-      recordsById.set(record.id, { ...record, children: [] });
+      const { type } = record;
+      if (type !== 'directory' && type !== 'page' && type !== 'button') return;
+      recordsById.set(record.id, { ...record, type, children: [] });
     });
 
     const roots: MenuRecord[] = [];
@@ -185,14 +193,22 @@
     { title: t('system.menu.columns.operations'), slotName: 'action', width: 132, align: 'center' as const },
   ]);
 
+  let listRequest: AbortController | undefined;
   const fetchData = async () => {
+    listRequest?.abort();
+    const request = new AbortController();
+    listRequest = request;
     setLoading(true);
     try {
-      const res = await queryMenuList();
+      const res = await queryMenuList(request.signal);
+      if (request.signal.aborted) return;
       tableData.value = buildMenuTree(res.data);
       expandedKeys.value = collectExpandableKeys(tableData.value);
     } finally {
-      setLoading(false);
+      if (listRequest === request) {
+        listRequest = undefined;
+        setLoading(false);
+      }
     }
   };
 
@@ -208,8 +224,16 @@
     editModalRef.value?.onEdit(record, tableData.value, canViewPermissionCatalog.value);
   };
 
-  const handleMenuMutationSuccess = async () => {
-    await Promise.all([fetchData(), appStore.fetchServerMenuConfig()]);
+  const refreshMenus = () => {
+    // Each request reports its own failure. A completed write must not be retried.
+    const requests = [fetchData()];
+    if (appStore.menuFromServer) requests.push(appStore.fetchServerMenuConfig({ force: true }));
+    return Promise.allSettled(requests);
+  };
+
+  const handleMenuMutationSuccess = (bindingsChanged = false) => {
+    if (bindingsChanged) appStore.clearServerMenu();
+    return refreshMenus();
   };
 
   const handleDelete = (record: MenuRecord) => {
@@ -221,13 +245,13 @@
       },
       onSuccess: () => {
         Message.success(t('system.menu.delete.success'));
-        handleMenuMutationSuccess();
+        refreshMenus();
       },
     });
   };
 
   onMounted(() => {
-    fetchData();
+    fetchData().catch(() => undefined);
   });
 </script>
 

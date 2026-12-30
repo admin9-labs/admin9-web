@@ -33,7 +33,7 @@ jobs:
         with:
           repository: admin9-labs/admin9-api-laravel
           # Independent admin contract; advance with frontend contract updates.
-          ref: bfb9777009786f409ee78ed3d747a78a1a023408
+          ref: 6bc800ffc2ff262889dca2b7c32965439a110859
           path: admin9-api-laravel
           sparse-checkout: docs/admin-api.json
           sparse-checkout-cone-mode: false

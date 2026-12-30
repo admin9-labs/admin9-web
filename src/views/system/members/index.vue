@@ -38,6 +38,7 @@
         @page-change="onPageChange"
         @page-size-change="onPageSizeChange"
       >
+        <template #name="{ record }">{{ record.name || '-' }}</template>
         <template #status="{ record }">
           <a-space size="small">
             <a-tag :color="record.is_active ? 'green' : 'gray'">{{
@@ -126,15 +127,15 @@
   let listRequestId = 0;
   const pagination = reactive({ current: 1, pageSize: 15, total: 0, showTotal: true, showPageSize: true });
   const canUpdateMember = computed(() => hasPermission('system.member.update'));
-  const canResetMemberPassword = computed(() => hasPermission('system.member.reset_password'));
-  const canInvalidateMemberSessions = computed(() => hasPermission('system.member.invalidate_sessions'));
+  const canResetMemberPassword = computed(() => hasPermission('system.member.reset-password'));
+  const canInvalidateMemberSessions = computed(() => hasPermission('system.member.invalidate-sessions'));
   const statusOptions = computed(() => [
     { label: t('system.member.filter.active'), value: true },
     { label: t('system.member.filter.inactive'), value: false },
   ]);
   const columns = computed(() => [
     { title: t('system.member.columns.id'), dataIndex: 'id', width: 80 },
-    { title: t('system.member.columns.name'), dataIndex: 'name', width: 140 },
+    { title: t('system.member.columns.name'), slotName: 'name', width: 140 },
     { title: t('system.member.columns.email'), dataIndex: 'email', width: 220 },
     { title: t('system.member.columns.mobile'), dataIndex: 'mobile', width: 150 },
     { title: t('system.member.columns.status'), slotName: 'status', width: 140 },
@@ -150,8 +151,8 @@
     try {
       const res = await queryMemberList({
         page: pagination.current,
-        per_page: pagination.pageSize,
-        search: search.value.trim() || undefined,
+        page_size: pagination.pageSize,
+        keyword: search.value.trim() || undefined,
         is_active: typeof isActive.value === 'boolean' ? isActive.value : undefined,
       });
       if (requestId !== listRequestId) return;
@@ -185,7 +186,7 @@
   const handleToggleStatus = async (record: MemberRecord, isActiveValue: boolean) => {
     setStatusUpdating(record.id, true);
     try {
-      Object.assign(record, (await updateMemberStatus(record.id, { is_active: isActiveValue })).data.member);
+      Object.assign(record, (await updateMemberStatus(record.id, { is_active: isActiveValue })).data);
       Message.success(t('system.member.status.updateSuccess'));
       await fetchData();
     } finally {
@@ -195,7 +196,7 @@
   const handleInvalidateSessions = (record: MemberRecord) => {
     confirm({
       title: t('system.member.action.invalidateSessions'),
-      content: t('system.member.sessions.confirm', { name: record.name }),
+      content: t('system.member.sessions.confirm', { name: record.name || record.email || record.mobile || `#${record.id}` }),
       onOk: async () => {
         await invalidateMemberSessions(record.id);
       },

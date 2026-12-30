@@ -1,49 +1,69 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import type { ViteDevServer } from 'vite';
-import type { AxiosRequestConfig } from 'axios';
-import vue from '@vitejs/plugin-vue';
-import { createSSRApp } from 'vue';
+import { setImmediate } from 'node:timers/promises';
+import { createSSRApp, type Slots, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import ArcoIcons from '@arco-design/web-vue/es/icon';
 import ArcoVue from '@arco-design/web-vue';
+import createVueTestServer from './vue-test-server';
 
 let vite: ViteDevServer;
 before(async () => {
   // The member page imports the session store during setup.
+  const storage = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    value: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+    value: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    },
   });
-  const { createServer } = await import('vite');
-  vite = await createServer({
-    css: { preprocessorMaxWorkers: 0 },
-    configFile: false,
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true },
-    ssr: { noExternal: ['lodash'], optimizeDeps: { include: ['lodash'] } },
-    plugins: [vue()],
-    resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
-    server: { middlewareMode: true, hmr: false, ws: false },
-  });
+  vite = await createVueTestServer();
+  await vite.ssrLoadModule('/src/api/interceptor.ts');
 });
 after(() => vite.close());
 
 [
-  ['member status', '/src/views/system/members/index.vue', '/members', 'is_active', 'false'],
-  ['login result', '/src/views/system/log/components/LoginLogTable.vue', '/login-logs', 'successful', '0'],
-].forEach(([name, page, endpoint, key, expected]) => {
-  test(`${name}: selecting No sends the filter and clearing it omits the parameter`, async (t) => {
+  {
+    page: '/src/views/system/members/index.vue',
+    endpoint: '/members',
+    key: 'is_active',
+    labels: ['system.member.filter.active', 'system.member.filter.inactive'],
+    input: 'system.member.search.placeholder',
+    query: { page: '1', page_size: '15', keyword: 'member' },
+    expected: ['true', 'false'],
+  },
+  {
+    page: '/src/views/system/log/components/LoginLogTable.vue',
+    endpoint: '/login-logs',
+    key: 'successful',
+    labels: ['system.log.status.success', 'system.log.status.failure'],
+    input: 'system.log.filter.account',
+    query: { page: '1', page_size: '20', account: 'member' },
+    expected: ['1', '0'],
+  },
+].forEach(({ page, endpoint, key, labels, input, query, expected }) => {
+  test(`${endpoint}: both status options and clear preserve the other filter without duplicate parameters`, async (t) => {
     const { default: component } = await vite.ssrLoadModule(page);
     const { adminApi } = (await vite.ssrLoadModule('/src/api/client.ts')) as typeof import('../src/api/client');
-    const requests: URLSearchParams[] = [];
-    t.mock.method(adminApi, 'get', (url: string, config: AxiosRequestConfig) => {
-      assert.equal(url, endpoint);
-      requests.push(new URL(adminApi.getUri({ ...config, url }), 'http://localhost').searchParams);
-      return Promise.resolve({ data: [], meta: { page: 1, page_size: 15, total: 0 } });
+    const requests: URL[] = [];
+    const originalAdapter = adminApi.defaults.adapter;
+    t.after(() => {
+      adminApi.defaults.adapter = originalAdapter;
     });
+    adminApi.defaults.adapter = async (config) => {
+      requests.push(new URL(adminApi.getUri(config), 'http://localhost'));
+      return {
+        config,
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        data: { success: true, code: 0, data: [], meta: { page: 1, page_size: 15, total: 0 } },
+      };
+    };
 
     const app = createSSRApp(component);
     app.use((await vite.ssrLoadModule('/src/store/index.ts')).default);
@@ -55,17 +75,27 @@ after(() => vite.close());
     app.component('GridToolbar', (_, { slots }) => slots.extra?.());
     app.component('GridTable', () => null);
 
-    // Exercise the page bindings and let Arco produce its own clear value.
-    // Members search on change; login logs search on button click.
-    let selectNo!: () => void;
+    // Members supply options as props, login logs render a-option slots.
+    let setKeyword!: () => void;
+    let select!: (label: string) => void;
     let clear!: () => void;
     let submitSearch: (() => void) | undefined;
     app.mixin({
       created() {
+        if (this.$options.name === 'Input' && this.$props.placeholder === input) {
+          setKeyword = () => this.$emit('update:modelValue', endpoint === '/members' ? ' member ' : 'member');
+        }
         if (this.$options.name === 'Select') {
-          selectNo = () => {
-            this.$emit('update:modelValue', false);
-            this.$emit('change', false);
+          const options =
+            this.$slots.default?.().map((option: VNode) => ({
+              label: (option.children as Slots).default?.()[0].children,
+              value: option.props?.value,
+            })) ?? this.$props.options;
+          select = (label) => {
+            const option = options.find((item: { label: string }) => item.label === label);
+            assert.ok(option, `Missing rendered option: ${label}`);
+            this.$emit('update:modelValue', option.value);
+            this.$emit('change', option.value);
           };
         }
         if (this.$options.name === 'SelectView' && this.$props.allowClear) {
@@ -77,13 +107,23 @@ after(() => vite.close());
       },
     });
     await renderToString(app);
-    selectNo();
-    submitSearch?.();
+    setKeyword();
+    const checkSearch = async (value?: string) => {
+      submitSearch?.();
+      await setImmediate();
+      assert.equal(requests.length, 1);
+      const request = requests.shift()!;
+      assert.ok(request.pathname.endsWith(endpoint));
+      const filters = value === undefined ? query : { ...query, [key]: value };
+      assert.deepEqual([...request.searchParams.entries()].sort(), Object.entries(filters).sort());
+    };
+    select(labels[0]);
+    await checkSearch(expected[0]);
     clear();
-    submitSearch?.();
-    assert.deepEqual(
-      requests.map((params) => params.getAll(key)),
-      [[expected], []]
-    );
+    await checkSearch();
+    select(labels[1]);
+    await checkSearch(expected[1]);
+    clear();
+    await checkSearch();
   });
 });

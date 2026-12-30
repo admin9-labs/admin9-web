@@ -2,14 +2,18 @@
   <a-modal
     v-model:visible="visible"
     :title="$t(isEdit ? 'system.user.formModal.titleEdit' : 'system.user.formModal.titleCreate')"
-    :ok-loading="submitLoading"
+    :ok-loading="detailLoading || submitLoading"
     :mask-closable="!submitLoading"
+    :esc-to-close="!submitLoading"
+    :closable="!submitLoading"
+    :cancel-button-props="{ disabled: submitLoading }"
     unmount-on-close
     @before-ok="onSave"
+    @before-cancel="onBeforeCancel"
     @close="onReset"
   >
     <a-spin :loading="detailLoading" class="form-spin">
-      <a-form ref="formRef" :model="formData" :rules="formRules" layout="vertical">
+      <a-form ref="formRef" :model="formData" :rules="formRules" :disabled="detailLoading || submitLoading" layout="vertical">
         <a-form-item :label="$t('system.user.formModal.name')" field="name">
           <a-input v-model="formData.name" :max-length="255" :placeholder="$t('system.user.formModal.name.placeholder')" />
         </a-form-item>
@@ -46,8 +50,9 @@
   import { computed, reactive, ref } from 'vue';
   import { Message, type FormInstance } from '@arco-design/web-vue';
   import { useI18n } from 'vue-i18n';
+  import { apiFieldErrors } from '@/utils/api-error';
   import { useVisible } from '@/hooks';
-  import { createUser, queryUserDetail, updateUser } from '@/api/system/user';
+  import { createUser, queryUserDetail, updateUser, type UserUpdateData, type UserRecord } from '@/api/system/user';
   import { getSessionSnapshot } from '@/utils/auth';
   import type { AuthSessionSnapshot } from '@/utils/auth-session';
   import { isCurrentEditorRequest } from '@/utils/async-editor';
@@ -64,7 +69,7 @@
   const { visible, setVisible } = useVisible(false);
   const formRef = ref<FormInstance>();
   const editingId = ref<number>();
-  const originalEmail = ref('');
+  const original = ref<UserRecord>();
   const detailLoading = ref(false);
   const submitLoading = ref(false);
   let editorGeneration = 0;
@@ -117,7 +122,7 @@
   const onReset = () => {
     editorGeneration += 1;
     editingId.value = undefined;
-    originalEmail.value = '';
+    original.value = undefined;
     detailLoading.value = false;
     submitLoading.value = false;
     Object.assign(formData, getDefaultForm());
@@ -138,9 +143,9 @@
     try {
       const res = await queryUserDetail(userId);
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return;
-      formData.name = res.data.user.name;
-      formData.email = res.data.user.email;
-      originalEmail.value = res.data.user.email;
+      formData.name = res.data.name;
+      formData.email = res.data.email;
+      original.value = res.data;
     } catch {
       if (isCurrentEditorRequest(editorGeneration, editingId.value, request)) setVisible(false);
     } finally {
@@ -148,45 +153,51 @@
     }
   };
 
+  const onBeforeCancel = () => !submitLoading.value;
   const onSave = async (done: (closed: boolean) => void) => {
     const request = { generation: editorGeneration, target: editingId.value };
-    if (detailLoading.value) {
-      done(false);
-      return false;
-    }
-
-    const errors = await formRef.value?.validate();
-    if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
-    if (errors) {
-      done(false);
-      return false;
-    }
+    if (detailLoading.value || submitLoading.value) return false;
 
     submitLoading.value = true;
-    const requestSession = getSessionSnapshot();
-    const authenticationInvalidated = request.target !== undefined && formData.email !== originalEmail.value;
-    const updateData = { name: formData.name, email: formData.email };
-    const createData = {
-      name: formData.name,
-      email: formData.email,
-      password: formData.password,
-      is_active: formData.is_active,
-    };
     try {
+      const errors = await formRef.value?.validate();
+      if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
+      if (errors) {
+        done(false);
+        return false;
+      }
+
+      const requestSession = getSessionSnapshot();
+      let authenticationInvalidated = false;
       if (request.target !== undefined) {
-        await updateUser(request.target, updateData);
+        const changes: UserUpdateData = {};
+        if (formData.name !== original.value?.name) changes.name = formData.name;
+        if (formData.email !== original.value?.email) changes.email = formData.email;
+        if (!Object.keys(changes).length) {
+          done(true);
+          return true;
+        }
+        const { data } = await updateUser(request.target, changes);
+        authenticationInvalidated = changes.email !== undefined && data.email !== original.value?.email;
         if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
         Message.success(t('system.user.formModal.updateSuccess'));
       } else {
-        await createUser(createData);
+        await createUser({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          is_active: formData.is_active,
+        });
         if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
         Message.success(t('system.user.formModal.createSuccess'));
       }
       emit('success', { userId: request.target, authenticationInvalidated, requestSession });
       done(true);
       return true;
-    } catch {
+    } catch (error) {
       if (!isCurrentEditorRequest(editorGeneration, editingId.value, request)) return false;
+      const fields = apiFieldErrors(error, ['name', 'email', 'password']);
+      if (Object.keys(fields).length) formRef.value?.setFields(fields);
       done(false);
       return false;
     } finally {
